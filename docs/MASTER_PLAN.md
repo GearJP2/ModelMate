@@ -215,7 +215,7 @@ Session grant ที่ขยายสิทธิ์ต้องชัดเจ
 | P10 | Workflow / checks / correction limit | P07, P09 | IN_PROGRESS: explicit-plan command-check happy path user LIVE_VERIFIED; broader permission/recovery gates pending | จำเป็น |
 | P11 | Local session persistence | P02 | MOCK_VERIFIED: storage API และ manual live checkpoints | ตรวจ data loss/privacy |
 | P12 | Resume / cancel / delete | P10, P11 | IN_PROGRESS: manual resume and synthetic tool recheck happy paths scoped LIVE_VERIFIED; native workflow cancellation scoped LIVE_VERIFIED; synthetic two-root scoped cleanup LIVE_VERIFIED | จำเป็น |
-| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: Thai Wikipedia lookup scoped LIVE_VERIFIED; SearXNG general search MOCK_VERIFIED; hosted search remains disabled | จำเป็น |
+| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia DNS/TLS scoped LIVE_VERIFIED; SearXNG general search MOCK_VERIFIED; full privacy/integration open; hosted search remains disabled | จำเป็น |
 | P14 | Metrics และรายงาน | P10, P11 | IN_PROGRESS: local session elapsed/attempts/requested selections MOCK_VERIFIED; usage/backend telemetry unknown | ไม่จำเป็นถ้าไม่แตะ policy |
 | P15 | ติดตั้งและเอกสารผู้ใช้ | P08, P12, P14 | IN_PROGRESS: standalone install/help/preview/alias MOCK_VERIFIED; full release guide follows remaining gates | ตรวจคำกล่าวอ้าง |
 | P16 | End-to-end / evaluation / release | P01–P15 | IN_PROGRESS: scoped evaluation pilots and requirement coverage audit; release dependencies/gates remain open | จำเป็น |
@@ -758,6 +758,17 @@ resume missing thread/account mismatch, duplicate delete, partial delete failure
 ไม่รวม: rollback ไฟล์งาน หรือการรับรองว่าลบข้อมูลฝั่งบริการทั้งหมด
 
 ### P13 — Private-context web search
+
+2026-11-29 normal-Terminal scoped live result: the user ran
+`python3 search_isolation_probe.py --live-wikipedia en` with fresh confirmation.
+At runtime 7f32dce4 and probe 63eaaca0, it reports scoped_live_verified,
+resultsAvailable/canonicalSourceUrls true, searchLaunches 1 and modelTurnsRequested
+0. g3Passed remains false. This supplies actual isolated Wikipedia DNS/TLS
+evidence in that Terminal, not private-file/history exclusion, SearXNG, query
+provenance or automatic integration. It does not erase the earlier restricted
+agent-profile EPERM result. Next independently revalidate the existing synthetic
+local boundary/lifecycle probe in the same Terminal without HTTP or inference;
+G3 and A4 activation stay gated.
 
 2026-11-26 scoped live attempt: user authorized one isolated English Wikipedia
 fixture lookup with no model/account call or retry. It returned unverified /

@@ -5366,3 +5366,36 @@ next zero-inference capability check is the existing isolated Wikipedia verifier
 from a normal capable Terminal with fresh SEARCH confirmation. Its earlier
 restricted-profile failure is not replayed or converted into a pass; G3 still
 requires actual DNS/TLS, provenance, isolation and integration evidence.
+
+### P13 isolated Wikipedia DNS/TLS — user-run live result (2026-11-29)
+
+The user ran `python3 search_isolation_probe.py --live-wikipedia en` in their
+normal Terminal after updating the branch and supplied the required fresh
+confirmation. The fixed public fixture query was Python programming language
+against en.wikipedia.org. No private query, account access or model turn was
+requested. The one-time confirmation token and local retained artifacts are
+not copied into this evidence record.
+
+The report is `status: scoped_live_verified`, with resultsAvailable and
+canonicalSourceUrls both true, searchLaunches 1 and modelTurnsRequested 0.
+It explicitly reports `scope: isolated_wikipedia_dns_tls_only` and
+`g3Passed: false`. Its runtime hash
+`7f32dce4d200316843d3aadc1f5eed1fe3d6e19961e048385af764049a9daa11`
+and probe hash `63eaaca040b610a3afedf0258fb390753468f6cc50ea595593f9b93f983f467d`
+match the current local files. These are controller/probe observations supplied
+by the user, not a model assertion. This proves the bounded isolated transport
+returned at least one result with the expected source URL form in that Terminal.
+
+Status: scoped LIVE_VERIFIED for this isolated Wikipedia DNS/TLS smoke only.
+It does not prove factual support for a briefing, private-history/file exclusion
+in an automatic workflow, every injection/lifecycle path, SearXNG compatibility
+or full G3. The earlier restricted execution-profile socket EPERM failure remains
+a separate observation; the user's result does not widen that profile. No
+gated automatic-search or A4 path is enabled by recording this evidence.
+
+Only documentation changed; source hashes and `git diff --check` were checked.
+No HTTP/inference retry or offline test-suite rerun was performed. The next
+independent target-profile check is the existing default
+`python3 search_isolation_probe.py` synthetic local boundary/lifecycle diagnostic,
+without HTTP, model calls or inference quota. Live SearXNG, provenance and
+automatic integration still require their own evidence and implementation.
