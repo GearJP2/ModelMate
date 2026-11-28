@@ -991,6 +991,20 @@ ModelMate อ่านเฉพาะคำค้นที่คุณป้อ�
 เมื่อ JSON ถูกปิดหรือเซิร์ฟเวอร์เปลี่ยนปลายทาง การค้นจะหยุดและแจ้งข้อผิดพลาด
 [เอกสาร Search API](https://docs.searxng.org/dev/search_api.html)
 
+สำหรับตรวจ isolated launcher โดยไม่ใช้โมเดล มี diagnostic แยก:
+
+```bash
+python3 search_isolation_probe.py --live-searxng https://YOUR-SEARXNG-HOST
+```
+
+ต้องมี instance ที่คุณดูแลหรือเชื่อถือและเปิด JSON ก่อน คำสั่งนี้แสดง host และ
+คำค้นสาธารณะตายตัว `Python programming language` แล้วขอ token SEARCH ใหม่
+ก่อนค้นเพียงครั้งเดียว ไม่มี retry ไม่เรียกบัญชีหรือโมเดล และไม่ใช้ inference quota
+instance อาจส่งคำค้นต่อให้ search engines ของมัน ผล JSON เป็นรายงานตรวจเท่านั้น
+ไม่แสดงเนื้อหาผลค้น และ `g3Passed` ยังเป็น false แม้ scoped check ผ่าน
+default `python3 search_isolation_probe.py` ยังเป็น local diagnostic ที่ไม่เรียก HTTP
+ส่วน diagnostic ใหม่นี้มีเพียง offline evidence จนกว่าจะทดสอบกับ instance จริง
+
 ### นำผลค้นเข้าแผนใหม่
 
 ใช้ `--search-json` ร่วมกับโหมดค้นเพื่อส่งออก JSON หลังยืนยันคำค้นเท่านั้น

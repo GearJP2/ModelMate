@@ -770,6 +770,24 @@ agent-profile EPERM result. Next independently revalidate the existing synthetic
 local boundary/lifecycle probe in the same Terminal without HTTP or inference;
 G3 and A4 activation stay gated.
 
+2026-11-29 target-profile boundary revalidation: the user's default diagnostic
+reports capability_verified with all 23 checks true at runtime 7f32dce4.
+Synthetic file/home/cwd/FD/proc isolation, read-only public input, contained
+writes, cleared environment, runtime query/result binding and injection handling
+passed, as did normal-exit and abrupt-parent-death descendant checks. Scope is
+synthetic_local_probe_only and g3Passed remains false. This is current-host
+capability evidence, not proof of automatic private-workflow integration.
+
+SearXNG live diagnostic preparation (2026-11-29), MOCK_VERIFIED: the diagnostic
+now offers --live-searxng HTTPS_ORIGIN using the same isolated launcher, fixed
+public query, fresh exact SEARCH confirmation, socket preflight and single
+attempt as Wikipedia. Invalid origins, EOF/cancel/stale tokens and unavailable
+sockets cannot launch; failed/malformed/empty results cannot pass or retry.
+The report omits host/query/result bodies and never claims G3 completion.
+Forty-three targeted tests pass. The user has no SearXNG instance yet, so this
+live check remains pending; no endpoint was selected or contacted, service
+installed or automatic-search path enabled.
+
 2026-11-26 scoped live attempt: user authorized one isolated English Wikipedia
 fixture lookup with no model/account call or retry. It returned unverified /
 isolated_lookup_failed (exit 1), not a G3 pass. Separate no-connect local probes

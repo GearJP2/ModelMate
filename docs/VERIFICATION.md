@@ -5399,3 +5399,57 @@ independent target-profile check is the existing default
 `python3 search_isolation_probe.py` synthetic local boundary/lifecycle diagnostic,
 without HTTP, model calls or inference quota. Live SearXNG, provenance and
 automatic integration still require their own evidence and implementation.
+
+### P13 target-profile synthetic boundary revalidation (2026-11-29)
+
+The user ran `python3 search_isolation_probe.py` in the same normal Terminal.
+The report has status capability_verified, scope synthetic_local_probe_only,
+runtime SHA-256 `7f32dce4d200316843d3aadc1f5eed1fe3d6e19961e048385af764049a9daa11`
+and g3Passed false. All 23 checks were true: cwdIsolated, environmentCleared,
+homeHidden, hostInputsUnchanged, hostParentPidHidden, hostWriteContained,
+injectionRemainsData, namespaceExitStopsDetachedChild,
+namespaceParentDeathStopsDetachedChild, oldCwdHidden, packetAuthorityRejected,
+parentResponseBound, privateFdClosed, privateFileHidden,
+procCwdCannotReadPrivateFile, procRootCannotReadPrivateFile, publicReadOnly,
+queryOnly, runtimeQueryOnly, runtimeSearchParsed, tlsTrustLoaded,
+unmountedToolsHidden and workerWriteSucceeded.
+
+This is user-run real local capability evidence using owned synthetic fixtures,
+without HTTP/model/account calls, not a hosted-workflow privacy verdict.
+The JSON includes no probe hash; current source before the next change matched
+the prior `63eaaca040b610a3afedf0258fb390753468f6cc50ea595593f9b93f983f467d`
+diagnostic, and that context is separate from fields actually reported.
+It does not establish arbitrary namespace escape resistance, every process-loss
+case, private-history provenance or automatic query integration. G3 stays open.
+
+### P13 bounded isolated SearXNG diagnostic preparation (2026-11-29)
+
+`search_isolation_probe.py --live-searxng HTTPS_ORIGIN` now prepares a one-query,
+zero-inference isolated check using existing searxng_host validation and the
+runtime's unchanged isolated launcher/result-packet validator. Wikipedia and
+SearXNG share exact token confirmation, socket preflight, hash reporting,
+sanitized errors, no retry and no model/account access. Default remains local
+and HTTP-free; live modes are mutually exclusive. Invalid origins cannot prompt
+or launch. The fixed query is Python programming language; unrelated input after
+the confirmation is not search context. The preview identifies the instance and
+warns of potential upstream forwarding. Reports omit origin/query/result bodies.
+
+The SearXNG success criteria are a nonempty validated result packet from that
+isolated transport, not Wikipedia-style canonical URLs, factual verification
+or G3 completion. Empty/invalid/error responses stay unverified. The user has
+no instance yet; no endpoint was selected or contacted, no service/dependency
+was installed and no automatic private-search activation was enabled.
+
+`PYTHONPATH=tests python3 -m unittest test_search_isolation_probe
+test_isolated_search test_search_worker -q` passed 43 tests in 3.201 seconds.
+Four new tests cover confirmed host/port routing and fixed query, report
+redaction, invalid origins, EOF/cancel/stale/incomplete confirmation, missing
+socket capability, failed/empty/invalid results without retry, explicit CLI
+dispatch and mutually exclusive live flags. Live transport is mocked in these
+new tests; this is not a live SearXNG pass. Compile/diff checks pass.
+
+Runtime remains `7f32dce4d200316843d3aadc1f5eed1fe3d6e19961e048385af764049a9daa11`.
+Prepared probe SHA-256 is `4f18e7f58a200bbfa2513b4752d94502876a2589914b7385e261697db7a6158c`.
+
+Full offline verification (`python3 -m unittest discover -s tests -v`) passed
+all 851 tests in 104.896 seconds, with no skips.

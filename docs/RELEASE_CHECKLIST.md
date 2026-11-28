@@ -8,7 +8,7 @@ for the particular path, client version and platform being shipped. See
 | --- | --- | --- |
 | G1 account and dispatch | Live metadata-only catalog preview, requested-model paths, context recall and scoped resume | Reported dispatch telemetry is incomplete. |
 | G2 permissions and lifecycle | Scoped live native workflow denial, interruption, metadata inspection, recheck recovery, scoped deletion and attached runtime-owned STOP after recheck client loss. On 2026-11-28 the current bounded command and patch verifiers each passed all seven accept/deny checks, including durable decisions and single-use confirmation. | Broader live cancellation/failure paths, server/process-loss recovery and interactive CLI timing remain. The bounded command/patch results do not complete G2. |
-| G3 private search | The 2026-11-29 user-run isolated English Wikipedia lookup passed scoped DNS/TLS/result-URL checks with one launch and zero model turns. Internal launcher, bounded protocol, proc/lifecycle leak controls and fake-peer validation also have local evidence. | Revalidate private-boundary/lifecycle behavior on the current target profile; live SearXNG, query-provenance/automatic integration and full G3 remain open. The earlier restricted agent profile denied sockets. Hosted search stays disabled in work threads. |
+| G3 private search | The 2026-11-29 user-run isolated English Wikipedia lookup passed scoped DNS/TLS/result-URL checks with one launch and zero model turns. The same Terminal's default diagnostic passed all 23 synthetic private-boundary/runtime/proc/lifecycle checks. | Live SearXNG, query-provenance/automatic integration and full G3 remain open. The user has no trusted SearXNG instance yet; a bounded opt-in isolated verifier is prepared. The earlier restricted agent profile denied sockets. Hosted search stays disabled in work threads. |
 | G4 quota and billing | Offline admission and explicit recovery from exhausted or unknown quota. Live telemetry with observed account windows | Live exhausted/unknown admission paths and version-specific billing guarantees. |
 | G5 evaluation | Scored C1, C3, A1 and the two-step economy pilot. Three checkpoint display pairs graded with original and format-repaired outcomes. C2 CLI authoring, C4 parser-refactor, C5 JSON-migration, C6 concurrent-writer, C7 cleanup-review, C8 two-phase clarification, A2 project-planning and A3 installation-documentation fixtures/checkers are prepared with offline evidence only. | Run the prepared pairs with independent review, expand real/held-out task coverage and establish a defensible quota signal before estimating savings or enabling the trial rule by default. |
 | R13 installation | Standalone runtime on WSL2 with Python 3.11 and 3.12, including installation into a path containing spaces | Independent clean installation on a second environment and release packaging after required gates pass. |
@@ -74,7 +74,7 @@ private text stayed out of a real search context.
 | P09 command/patch approval compatibility | Both bounded probes at 5a9ab6a's runtime/verifier hashes passed all seven checks. Exact `local` remains the only supported explicit environment; session/policy grants remain inert. Failure/loss paths and the wider G2 matrix still need independent evidence. |
 | P01/P03/P08/P10/P12 current native integration | Current-version dispatch observations plus live mode, patch, cancellation, disconnect/process-loss and interactive timing evidence. Existing prepared probes cover particular bounded paths, not the whole matrix. |
 | P06/P08 default entry and P10 automatic execution | Plain-prompt entry still dispatches manual chat; explicit planning/plan handoff and experimental Auto advancement exist. Default automatic workflow behavior remains implementation work gated by native permission dependencies, not something a documentation or pilot change completes. |
-| P13 and A4 | Isolated Wikipedia DNS/TLS passed in the user's normal Terminal on 2026-11-29. Remaining: current target-profile boundary/lifecycle revalidation, live SearXNG, query-provenance handling and automatic integration with private-file/history and injection checks. The earlier restricted agent profile still has no passing socket evidence. Keep automatic private-search activation gated. |
+| P13 and A4 | Isolated Wikipedia DNS/TLS and all 23 synthetic boundary/lifecycle checks passed in the user's normal Terminal on 2026-11-29. Remaining: live SearXNG (trusted instance not yet available), query-provenance handling and automatic integration with private-file/history and injection checks. The earlier restricted agent profile still has no passing socket evidence. Keep automatic private-search activation gated. |
 | P04/P12/R11 and G4 | Live unknown/exhausted quota admission/recovery and applicable billing-limit evidence. Offline synthetic quota cases cannot establish service spending guarantees. |
 | P16 quality and routing policy | Execute prepared pairs with independent acceptance; obtain authorized real-task examples with frozen rubric and separate calibration/held-out sets. No such held-out dataset is supplied by the public pilots. Do not mine PR history into a benchmark or invent quality/quota savings. |
 | P15 release installation | A genuinely independent clean target environment, then final packaging/user-guide validation after relevant gates. Two Python versions on this host and A3's temporary example installation are not that evidence. |
@@ -130,6 +130,18 @@ that lookup just to collect another pass. The next independent no-HTTP,
 zero-inference check is `python3 search_isolation_probe.py` in the same Terminal:
 it tests owned synthetic private fixtures and namespace/process boundaries.
 Its result still cannot replace live SearXNG, provenance or workflow integration.
+
+The user subsequently ran the default diagnostic in that Terminal: all 23
+checks were true, status capability_verified, scope synthetic_local_probe_only,
+runtime 7f32dce4 and g3Passed false. This supplies the target-profile synthetic
+boundary/lifecycle revalidation. The user then confirmed no SearXNG instance is
+available yet. A new `--live-searxng HTTPS_ORIGIN` diagnostic is prepared with
+offline evidence only: it requires a trusted JSON-enabled HTTPS instance and a
+fresh SEARCH token for one fixed public query, with no model/account call,
+inference quota or retry. It warns that the instance may forward the query.
+Do not use the non-isolated standalone search CLI as replacement evidence for
+this isolated check. No public endpoint was guessed or contacted, and no service
+was installed; live SearXNG remains pending independently of other P13 work.
 
 The 2026-11-27 user-run command probe on Codex 0.172.0 returned ProbeError in
 the approve phase with all seven checks unverified. Its original exception
