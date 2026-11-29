@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -104,6 +105,19 @@ class IsolatedSearchTests(unittest.TestCase):
             with self.subTest(content=content[:35]),patch('builtins.open',return_value=io.BytesIO(content)):
                 with self.assertRaises((runtime.ProbeError,ValueError)):
                     runtime.read_search_resolver()
+
+    def test_real_namespace_collector_cancels_without_network(self):
+        if not Path('/usr/bin/bwrap').is_file() or any(not Path(path).exists() for path, _ in runtime.SEARCH_MOUNTS):
+            with self.assertRaises(runtime.ProbeError):
+                runtime.run_isolated_search('public query', 'en.wikipedia.org', 'Wikipedia')
+            return
+        started = time.monotonic()
+        with patch('modelmate.read_search_resolver', return_value=b'nameserver 192.0.2.53\n'), \
+                patch('modelmate.SEARCH_WORKER_CODE', 'import time; time.sleep(30)'):
+            with self.assertRaisesRegex(runtime.ProbeError, 'cancelled'):
+                runtime.run_isolated_search('public query', 'en.wikipedia.org', 'Wikipedia',
+                    cancelled=lambda: time.monotonic() - started >= .3)
+        self.assertLess(time.monotonic() - started, 3)
 
     def test_real_namespace_launcher_uses_fake_https_peer_only(self):
         if not Path('/usr/bin/bwrap').is_file() or any(not Path(path).exists() for path,_ in runtime.SEARCH_MOUNTS):

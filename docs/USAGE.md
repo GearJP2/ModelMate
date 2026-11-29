@@ -987,8 +987,11 @@ prototype ภายในสามารถรับคำขอค้นที�
 `/decline-search TOKEN` แยกจากรหัส model/native tools ระหว่างรอยังรับสถานะและ
 terminal/disconnect ได้ รหัสใช้ครั้งเดียวและหมดอายุตาม attempt; ต้องกด Enter
 คำสั่งที่ขาด newline ตอน EOF จะถูกทิ้งโดยไม่อนุมัติ
-หลังยืนยัน lookup ยังทำงานแบบ synchronous ตาม timeout เดิม จึงยังไม่รับรองเวลา
-ตอบสนองของ `/cancel` ระหว่าง HTTP ไม่มี CLI flag เปิดใช้ ไม่รองรับ resume
+หลังยืนยัน prototype จะ collect lookup แยกจากลูปหน้าจอ จึงยังรับ `/status` และ
+`/cancel` ได้ การยกเลิก, EOF, terminal, disconnect หรือหมดเวลา attempt จะขอหยุด
+worker และไม่ส่งผลที่มาถึงภายหลังกลับเป็น success คำค้นอาจส่งออกไปแล้วก่อนยกเลิก
+จึงไม่รับรองว่าย้อนการส่ง HTTP ได้ และไม่ retry อัตโนมัติ
+เส้นทางนี้ผ่าน offline tests; ยังไม่มี CLI flag เปิดใช้ ไม่รองรับ resume
 และยังต้องผ่าน live UI และ G3 ที่เหลือก่อนเปิดใช้
 
 ตรวจเส้นทาง workflow search แบบจำกัดขอบเขตได้ด้วย diagnostic:

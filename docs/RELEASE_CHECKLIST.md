@@ -281,3 +281,19 @@ After consent the existing bounded lookup is still synchronous, so cancellation
 latency during HTTP is not established. No CLI activation, resume, live UI pass
 or complete G3 is claimed. Next eligible work is bounded live UI verification
 and lookup cancellation integration; SearXNG remains a separate missing gate.
+
+
+Internal in-flight search cancellation (2026-11-29), MOCK_VERIFIED: after exact
+consent, only the public query collector runs on a helper thread; the owning
+Terminal thread retains controller/RPC authority and polls the result. Status,
+/cancel, EOF, terminal/disconnect and attempt expiry remain processable while
+lookup runs. Cancellation kills/reaps the owned process group, including a worker
+that closed stdout, before temporary files are removed. Late/cancelled results
+cannot become successful source replies; competing requests cannot launch a
+second lookup or replace consent. The rejected-identity cache stays bounded.
+Offline pipe tests and an actual isolated sleeping worker (no HTTP) cover these
+paths. This supersedes the earlier synchronous-after-consent limitation, but is
+not live UI/HTTP cancellation evidence. A query already transmitted cannot be
+retracted; unknown outcomes never retry. Default/CLI activation stays off, resume
+is unsupported and full G3/SearXNG remain open. Next eligible task is preparation
+of a bounded user-run event-loop search verifier; no live inference was run.

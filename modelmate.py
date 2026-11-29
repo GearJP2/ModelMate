@@ -2762,7 +2762,8 @@ class ChatShell:
                     return
                 try:
                     success = self.search_backend._answer_search(values[0], cmd == '/confirm-search')
-                    self.write('Search reply sent as untrusted source data.' if success else 'Search not performed or result unavailable.')
+                    self.write('Search started · /cancel requests attempt and lookup cancellation.' if success is None else
+                               'Search reply sent as untrusted source data.' if success else 'Search not performed or result unavailable.')
                 except ProbeError as exc:
                     self.write(str(exc))
                 self.show_search()
@@ -3118,6 +3119,7 @@ def run_chat(input_stream, output, *, event_stream=None, send=None, catalog=None
         selector.close()
         if native_workflow:
             backend._search_pending = None
+            backend._stop_search()
         if shell.recheck is not None:
             try:
                 if shell.recheck_active():
@@ -3912,6 +3914,7 @@ class NativeWorkflowConnection(Connection):
         self.experimental_tool_approvals = False
         self._native_tool, self._approval_previews = None, {}
         self._search_config, self._search_seen, self._search_pending = None, set(), None
+        self._search_running = None
         self._recheck_server = self._recheck_endpoint = self._shared_recheck_operation = None
         self._closed = False
         self.measure_quota = False
@@ -4149,6 +4152,7 @@ class NativeWorkflowConnection(Connection):
         if self._closed:
             return
         self._search_pending = None
+        self._stop_search()
         if self.experimental_tool_approvals and self._native_tool is not None and self.host is not None:
             try:
                 self.host.disconnect()
@@ -4270,6 +4274,8 @@ class NativeWorkflowConnection(Connection):
     def interrupt(self, binding):
         if binding['thread_id'] != self.thread_id:
             raise ProbeError('Cannot interrupt a foreign workflow thread.')
+        if self._search_running is not None:
+            self._search_running['cancel'].set()  # Stop local lookup before waiting for remote interruption.
         self.request('turn/interrupt', {'threadId': self.thread_id, 'turnId': binding['turn_id']})
 
     def handle_event(self, message):
@@ -4324,37 +4330,80 @@ class NativeWorkflowConnection(Connection):
             self._search_pending = None
             self._send_search_reply(pending['request_id'])
 
+    def _stop_search(self):
+        running = self._search_running
+        if running is not None:
+            running['cancel'].set()
+            running['thread'].join(timeout=16)
+            if running['thread'].is_alive():
+                raise ProbeError('Search collector did not stop; outcome unknown. No retry.')
+            self._search_running = None
+
+    def _poll_search(self):
+        running = self._search_running
+        if running is None:
+            return
+        if not self._search_current(running['binding']):
+            running['cancel'].set()
+        if running['thread'].is_alive():
+            return
+        running['thread'].join()
+        self._search_running = None
+        packet = None
+        if not running['cancel'].is_set() and self._search_current(running['binding']):
+            packet = running['packet']
+        self._send_search_reply(running['request_id'], packet)
+
     def _answer_search(self, token, approve):
         pending = self._search_pending
         if pending is None or token != pending['token'] or type(approve) is not bool:
             raise ProbeError('Invalid or expired search confirmation token.')
         self._search_pending = None  # Consent and unknown outcomes are single-use; never replay.
-        packet = None
+        if not (approve and pending['shown'] and time.monotonic() < pending['deadline']
+                and self._search_current(pending['binding'])):
+            return self._send_search_reply(pending['request_id'])
+        import threading
+        host, source = self._search_config[:2]
+        query = pending['query']
+        running = dict(request_id=pending['request_id'], binding=pending['binding'],
+                       cancel=threading.Event(), packet=None)
+
+        def collect():
+            # Only public query transport runs here; controller and RPC stay on the owning thread.
+            try:
+                results = run_isolated_search(query, host, source, cancelled=running['cancel'].is_set)
+                running['packet'] = validate_search_packet(dict(version=1, source=source,
+                    host=host, query=query, results=results))
+            except Exception:
+                running['packet'] = None
+
+        running['thread'] = threading.Thread(target=collect, name='modelmate-search', daemon=True)
+        self._search_running = running
         try:
-            if (approve and pending['shown'] and time.monotonic() < pending['deadline']
-                    and self._search_current(pending['binding'])):
-                host, source = self._search_config[:2]
-                results = run_isolated_search(pending['query'], host, source)
-                if self._search_current(pending['binding']):
-                    packet = dict(version=1, source=source, host=host, query=pending['query'], results=results)
-                    validate_search_packet(packet)
-        except (ProbeError, OSError, ValueError, TypeError):
-            packet = None
-        return self._send_search_reply(pending['request_id'], packet)
+            running['thread'].start()
+        except RuntimeError:
+            self._search_running = None
+            return self._send_search_reply(pending['request_id'])
+        return None
 
     def _respond_search(self, message):
         request_id = message.get('id')
         if type(request_id) not in (str, int) or isinstance(request_id, str) and not 0 < len(request_id) <= 256:
             raise ProbeError('Invalid search request identity; nothing sent.')
-        if self._search_pending is not None:
-            previous = self._search_pending
+        if self._search_pending is not None or self._search_running is not None:
+            previous = self._search_pending or self._search_running
+            if self._search_running is not None:
+                self._search_running['cancel'].set()
             self._search_pending = None
-            self._search_seen.add(('request', previous['binding']['thread_id'], previous['binding']['turn_id'],
-                                   type(request_id).__name__, request_id))
+            if len(self._search_seen) < 4096:
+                self._search_seen.add(('request', previous['binding']['thread_id'], previous['binding']['turn_id'],
+                                       type(request_id).__name__, request_id))
             other = message.get('params', {})
-            if isinstance(other, dict) and isinstance(other.get('callId'), str) and 0 < len(other['callId']) <= 256:
+            if (len(self._search_seen) < 4096 and isinstance(other, dict)
+                    and isinstance(other.get('callId'), str) and 0 < len(other['callId']) <= 256):
                 self._search_seen.add(('call', previous['binding']['thread_id'], previous['binding']['turn_id'], other['callId']))
-            self._send_search_reply(previous['request_id'])
+            if self._search_running is None:
+                self._send_search_reply(previous['request_id'])
             if request_id != previous['request_id']:
                 self._send_search_reply(request_id)
             return
@@ -4541,6 +4590,7 @@ class NativeWorkflowConnection(Connection):
     def tick(self):
         self.host.tick()
         self._expire_search()
+        self._poll_search()
 
 
 class NativeRecheckConnection(NativeWorkflowConnection):
@@ -6281,7 +6331,7 @@ def read_search_resolver():
     return ''.join('nameserver ' + address + '\n' for address in addresses).encode('ascii')
 
 
-def run_isolated_search(query, host, source):
+def run_isolated_search(query, host, source, *, cancelled=None):
     """Internal launcher for an already-confirmed public query; not exposed by the CLI."""
     request = dict(version=1, source=source, host=host, query=query)
     validate_search_packet(dict(request, results=[]))
@@ -6308,7 +6358,8 @@ def run_isolated_search(query, host, source):
                 '--ro-bind', str(resolver_copy), '/etc/resolv.conf', '--chdir', '/tmp',
                 '--clearenv', '--setenv', 'PATH', '/usr/bin', '--setenv', 'LC_CTYPE', 'C.UTF-8',
                 '--', '/usr/bin/python3', '-I', '-S', '-c', SEARCH_WORKER_CODE]
-            result = run_search_process(command, content, cwd=root, timeout=12)
+            result = run_search_process(command, content, cwd=root, timeout=12,
+                                        **({'cancelled': cancelled} if cancelled is not None else {}))
             if result.returncode != 0:
                 raise ProbeError('Isolated search worker failed; no retry was attempted.')
             return validate_search_worker_response(result.stdout, request)['results']
@@ -6329,7 +6380,7 @@ def run_isolated_confirmed_search(input_stream, output, host, source, *, json_ou
         search, json_output=json_output,
         proposed_query=proposed_query)
 
-def run_search_process(command, content, *, cwd, timeout, output_limit=32768):
+def run_search_process(command, content, *, cwd, timeout, output_limit=32768, cancelled=None):
     """Collect a trusted launcher command; caller supplies consent and sandbox policy."""
     import signal
 
@@ -6337,9 +6388,14 @@ def run_search_process(command, content, *, cwd, timeout, output_limit=32768):
             or not math.isfinite(timeout) or timeout <= 0
             or type(output_limit) is not int or not 0 < output_limit <= 65536):
         raise ProbeError('Invalid search process limits.')
+    def check_cancelled():
+        if cancelled is not None and cancelled():
+            raise ProbeError('Search cancelled; outcome may be unknown. No retry.')
+
     deadline = time.monotonic() + timeout
     with tempfile.TemporaryFile() as source:
         source.write(content);source.seek(0)
+        check_cancelled()
         process = subprocess.Popen(command, stdin=source, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, cwd=cwd, env={'PATH': os.defpath},
             close_fds=True, start_new_session=True)
@@ -6349,10 +6405,11 @@ def run_search_process(command, content, *, cwd, timeout, output_limit=32768):
             with selectors.DefaultSelector() as selector:
                 selector.register(process.stdout, selectors.EVENT_READ)
                 while selector.get_map():
+                    check_cancelled()
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
                         raise subprocess.TimeoutExpired(command, timeout)
-                    for key, _ in selector.select(remaining):
+                    for key, _ in selector.select(min(remaining, .1) if cancelled is not None else remaining):
                         chunk = os.read(key.fd, min(8192, output_limit + 1 - len(data)))
                         if not chunk:
                             selector.unregister(key.fileobj)
@@ -6360,7 +6417,17 @@ def run_search_process(command, content, *, cwd, timeout, output_limit=32768):
                         data.extend(chunk)
                         if len(data) > output_limit:
                             raise ProbeError('Search worker output exceeded its size limit.')
-            code = process.wait(timeout=max(0, deadline - time.monotonic()))
+            while process.poll() is None:
+                check_cancelled()
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                try:
+                    process.wait(timeout=min(remaining, .1))
+                except subprocess.TimeoutExpired:
+                    pass
+            check_cancelled()
+            code = process.returncode
             finished = True
             return subprocess.CompletedProcess(command, code, bytes(data), b'')
         finally:

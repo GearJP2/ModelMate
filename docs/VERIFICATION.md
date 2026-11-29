@@ -5737,3 +5737,50 @@ after approval still runs synchronously under the existing collector timeout;
 automatic activation, SearXNG result or complete G3 is added. The prior user-run
 live result remains tied to runtime 8dc3bb5d, not this changed runtime. Next
 eligible work is bounded live UI verification and lookup cancellation integration.
+
+
+### P13 in-flight isolated search cancellation — MOCK_VERIFIED (2026-11-29)
+
+Runtime SHA-256:
+`719823b3d57f28a7ea025bc22db8cae1a319b324df2ca6d9ea2ba5854ba24c0a`.
+After a displayed exact query confirmation, the internal event-loop prototype
+starts one helper thread for the existing isolated public-query launcher. The
+thread calls the launcher with only the confirmed query, fixed source/host and
+cancellation signal; controller transitions and RPC sends stay on the owning
+Terminal thread. The owning Terminal
+thread continues processing input/events and validates the original binding
+again before returning any packet. The dedicated-stream diagnostic is unchanged.
+
+/cancel, EOF, native terminal/disconnect and attempt expiry cancel an active
+lookup. Local cancellation is signalled before waiting for the native interrupt
+response, so that RPC cannot delay stopping the collector. Competing requests
+cancel the current lookup and cannot substitute a new query or replay rejected
+identities; the rejection cache remains bounded. The collector checks cancellation
+before process launch and at bounded polling intervals during both stdout
+collection and post-EOF waiting, kills its owned process group on cancellation,
+and reaps before temporary-file cleanup. Shutdown cancels and joins the collector;
+failure to stop is an unknown outcome, never permission to replay.
+
+New offline coverage includes real run_chat subprocess/pipe input during a
+controlled lookup, status and /cancel, EOF, native terminal and disconnect,
+expired-attempt/competing-request late results, and cancellation ordering before
+the native interruption response. Real worker-process tests cover cancellation
+before launch, descendant termination, and a worker/descendant with stdout closed.
+An actual bubblewrap launcher runs a sleeping synthetic worker without HTTP and
+is cancelled through the same collector. Other transport tests use only fake App
+Server and lookup output; no account/model/network call was made.
+
+Targeted command:
+`PYTHONPATH=tests python3 -m unittest test_workflow_search_ui test_search_process test_isolated_search test_workflow_search test_workflow_search_probe -q`
+passed 62 tests in 5.921s. Final full offline discovery passed all 906 tests in
+107.004s, with no skips. Compilation and git diff --check passed. The previous
+905-test full run passed before the final interruption-ordering correction;
+the 906-test result covers that correction and its added test.
+
+This supersedes the previous synchronous-after-consent limitation for the internal
+UI prototype. It is offline cancellation evidence, not a live UI/HTTP timing pass.
+An already transmitted query cannot be retracted; cancellation may leave its
+remote outcome unknown, with no retry. Runtime CLI/default activation remains
+off, resume unsupported, live SearXNG pending and full G3 unpassed. Historic live
+proofs retain their earlier exact hashes. Next eligible task is preparation of a
+bounded user-run event-loop search verifier.

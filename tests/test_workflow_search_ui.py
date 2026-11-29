@@ -46,13 +46,23 @@ import json,sys
 from pathlib import Path
 import modelmate as runtime
 from test_workflow_search_ui import open_backend,RESULTS
-c,controller,host=open_backend(Path(sys.argv[1]),sys.argv[2])
+mode=sys.argv[2]
+server_mode={'lookup-terminal':'terminal-pending','lookup-disconnect':'disconnect-pending'}.get(mode,mode)
+c,controller,host=open_backend(Path(sys.argv[1]),server_mode)
 calls=[]
-def lookup(*args): calls.append(args); return RESULTS
+def lookup(*args, **kwargs):
+ calls.append(args)
+ if mode.startswith('lookup-'):
+  import time
+  Path(sys.argv[1],'lookup.started').touch()
+  deadline=time.monotonic()+5
+  while not kwargs['cancelled']() and not Path(sys.argv[1],'lookup.release').exists() and time.monotonic()<deadline:
+   time.sleep(.01)
+ return RESULTS
 runtime.run_isolated_search=lookup
 try:
  code=runtime.run_chat(sys.stdin,sys.stdout,backend=c,workflow=controller,workflow_action=host,role_policy=c.role_policy)
- print('UI_RESULT '+json.dumps({'code':code,'calls':len(calls),'pending':c._search_pending is not None,
+ print('UI_RESULT '+json.dumps({'code':code,'calls':len(calls),'pending':c._search_pending is not None,'running':c._search_running is not None,
   'state':controller.state,'checks':(controller.export_checkpoint()['active_attempt'] or {}).get('checks',[])}),flush=True)
 finally: c.close()
 '''
@@ -89,9 +99,84 @@ class SearchUIUnitTests(unittest.TestCase):
         with patch('modelmate.run_isolated_search', return_value=RESULTS) as search:
             self.shell.line('/confirm-search ' + self.token)
             self.shell.line('/confirm-search ' + self.token)
-            search.assert_called_once_with('minimum public query', 'en.wikipedia.org', 'Wikipedia')
+            self.c._search_running['thread'].join(timeout=2)
+            self.c._poll_search()
+            self.assertEqual(search.call_count, 1)
+            self.assertEqual(search.call_args.args, ('minimum public query', 'en.wikipedia.org', 'Wikipedia'))
+            self.assertTrue(callable(search.call_args.kwargs['cancelled']))
         self.assertIn('Invalid or expired', self.output.getvalue())
         self.assertIsNone(self.c._search_pending)
+
+    def test_expired_attempt_late_result_is_never_sent_as_success(self):
+        import threading
+        started, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+        def lookup(*args, **kwargs):
+            started.set()
+            release.wait(2)
+            return RESULTS
+        self.shell.show_search()
+        with patch('modelmate.run_isolated_search', side_effect=lookup), patch.object(self.c, 'send') as send:
+            self.assertIsNone(self.c._answer_search(self.token, True))
+            self.assertTrue(started.wait(1))
+            self.host._deadline = time.monotonic() - 1
+            self.c._poll_search()
+            self.assertTrue(self.c._search_running['cancel'].is_set())
+            release.set()
+            self.c._search_running['thread'].join(2)
+            self.c._poll_search()
+            self.assertFalse(send.call_args.args[0]['result']['success'])
+        self.assertIsNone(self.c._search_running)
+
+    def test_competing_request_cancels_active_lookup_without_a_second_launch(self):
+        import threading
+        started, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+        def lookup(*args, **kwargs):
+            started.set()
+            release.wait(2)
+            return RESULTS
+        request = {'id': 'competing', 'method': 'item/tool/call', 'params': {
+            'threadId': 'thread', 'turnId': 'turn', 'callId': 'competing-call',
+            'tool': 'modelmate_search', 'arguments': {'query': 'other query'}}}
+        self.shell.show_search()
+        with patch('modelmate.run_isolated_search', side_effect=lookup) as search, patch.object(self.c, 'send') as send:
+            self.c._answer_search(self.token, True)
+            self.assertTrue(started.wait(1))
+            self.c._respond_search(request)
+            self.assertTrue(self.c._search_running['cancel'].is_set())
+            release.set()
+            self.c._search_running['thread'].join(2)
+            self.c._poll_search()
+            self.c._respond_search(dict(request, id='new-rpc-same-call'))
+            self.assertEqual(search.call_count, 1)
+            self.assertTrue(all(not call.args[0]['result']['success'] for call in send.call_args_list))
+        self.assertIsNone(self.c._search_pending)
+        self.assertIsNone(self.c._search_running)
+
+    def test_local_lookup_cancel_precedes_remote_interrupt_response(self):
+        import threading
+        started, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+        def lookup(*args, **kwargs):
+            started.set()
+            release.wait(2)
+            return RESULTS
+        self.shell.show_search()
+        with patch('modelmate.run_isolated_search', side_effect=lookup):
+            self.c._answer_search(self.token, True)
+            self.assertTrue(started.wait(1))
+            def interrupt_request(method, params):
+                self.assertEqual(method, 'turn/interrupt')
+                self.assertTrue(self.c._search_running['cancel'].is_set())
+                return {}
+            with patch.object(self.c, 'request', side_effect=interrupt_request):
+                self.c.interrupt(self.host._binding)
+            release.set()
+            self.c._search_running['thread'].join(2)
+            with patch.object(self.c, 'send') as send:
+                self.c._poll_search()
+                self.assertFalse(send.call_args.args[0]['result']['success'])
 
     def test_search_and_native_model_tokens_are_not_interchangeable(self):
         self.shell.show_search()
@@ -217,6 +302,52 @@ class SearchUIProcessTests(unittest.TestCase):
         self.assertFalse(report['pending'])
         self.assertEqual(report['checks'], [])
         self.assertNotEqual(report['state'], 'DONE')
+
+    def lookup_started(self, mode='lookup-cancel'):
+        token = self.start(mode)
+        self.send('/confirm-search ' + token + '\n')
+        self.until(b'Search started')
+        deadline = time.monotonic() + 2
+        while not (self.root / 'lookup.started').exists() and time.monotonic() < deadline:
+            time.sleep(.01)
+        self.assertTrue((self.root / 'lookup.started').exists())
+
+    def test_status_and_cancel_are_processed_during_lookup(self):
+        self.lookup_started()
+        position = len(self.captured)
+        self.send('/status\n')
+        self.until('เวลาในแชต'.encode(), position)
+        self.send('/cancel\n/exit\n')
+        report = self.finish()
+        self.assertEqual(report['calls'], 1)
+        self.assertFalse(report['running'])
+        self.assertEqual(report['checks'], [])
+        self.assertNotEqual(report['state'], 'DONE')
+
+    def test_eof_cancels_an_inflight_lookup(self):
+        self.lookup_started()
+        self.process.stdin.close(); self.process.stdin = None
+        report = self.finish()
+        self.assertEqual(report['calls'], 1)
+        self.assertFalse(report['running'])
+
+    def test_native_terminal_cancels_an_inflight_lookup(self):
+        self.lookup_started('lookup-terminal')
+        (self.root / 'finish').touch()
+        self.until('สถานะ: CHECKING'.encode())
+        self.send('/exit\n')
+        report = self.finish()
+        self.assertFalse(report['running'])
+        self.assertEqual(report['calls'], 1)
+        self.assertEqual(report['checks'], [])
+
+    def test_disconnect_cancels_an_inflight_lookup(self):
+        self.lookup_started('lookup-disconnect')
+        (self.root / 'finish').touch()
+        report = self.finish()
+        self.assertEqual(report['code'], 1)
+        self.assertFalse(report['running'])
+        self.assertEqual(report['calls'], 1)
 
     def test_eof_with_unterminated_confirmation_never_authorizes(self):
         token = self.start()
