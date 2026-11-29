@@ -1009,6 +1009,29 @@ EOF/CANCEL/รหัสเก่าหรือเวลาเกินไม่
 scratch/native thread จะคงไว้ถ้าถูกสร้าง; ไม่อ้างว่าลบครบหรือผ่าน G3 ทั้งหมด
 ผล user-run แบบจำกัดขอบเขตผ่านแล้วตาม VERIFICATION.md แต่ยังไม่เปิดค้นอัตโนมัติผ่าน runtime CLI
 
+### ตรวจ workflow search ผ่าน UI จริงแบบจำกัดขอบเขต
+
+```bash
+python3 verify.py --run-live --probe-workflow-search-ui MODEL
+```
+
+diagnostic นี้ใช้ `run_chat` และ event loop เดียวกับ prototype ภายใน โดยเริ่ม
+work turn สังเคราะห์ไม่เกินหนึ่งครั้ง และค้น `Python programming language`
+ที่ en.wikipedia.org ไม่เกินหนึ่งครั้ง จึงใช้ subscription quota เมื่อสั่งรัน
+หลังหน้าจอแสดงคำค้น/ปลายทางและรหัสจริง ให้พิมพ์ `/status` แล้ว Enter ก่อน
+จากนั้นตรวจคำค้นอีกครั้งและพิมพ์ `/confirm-search` พร้อมรหัสที่แสดง แล้ว Enter
+หรือใช้ `/decline-search` พร้อมรหัสเพื่อไม่ส่งคำค้น
+
+verifier ไม่เติมรหัสหรืออนุมัติให้เอง ไม่รับ `/next`, `/approve`, `/verify`
+หรือ prompt เพิ่มเติม รหัสเก่า, EOF, cancel และ timeout ไม่อนุมัติ ไม่ retry
+เมื่อพบ terminal จะจบเองและพิมพ์รายงาน JSON; scratch/native thread ที่สร้างไว้
+จะคงอยู่ ไม่อ้าง cleanup ค้นหาต้องได้ผลจริงและตรวจ payload/source reply จริง
+รวมกับ preview, `/status` ระหว่างรอ และการยืนยันผ่าน UI จึงผ่าน scoped checks
+
+คำสั่งนี้เพิ่งผ่าน offline tests และยังรอผล user-run live ไม่แทน full G3,
+ชุด live cancellation ทั้งหมด, live SearXNG, arbitrary-context privacy หรือ resume
+ไม่มีการเปิดค้นอัตโนมัติใน runtime CLI จากผล diagnostic นี้
+
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 
 ```bash

@@ -980,6 +980,22 @@ retracted; unknown outcomes never retry. Default/CLI activation stays off, resum
 is unsupported and full G3/SearXNG remain open. Next eligible task is preparation
 of a bounded user-run event-loop search verifier; no live inference was run.
 
+
+Bounded event-loop UI verifier (2026-11-29), MOCK_VERIFIED:
+verify.py --run-live --probe-workflow-search-ui MODEL reuses the existing
+single-turn/fixed-query verifier with the actual runtime run_chat loop and its
+configured-only UI. The user must enter /status while the exact query preview is
+pending, then explicitly confirm its fresh token (or decline). No token is
+filled automatically. Only status/help/search consent/cancel/exit commands are
+accepted; extra work, model/native approval and self-verification commands are
+blocked. Existing payload, source-reply, fixture, no-auto-verification and native
+activity tripwires remain. Ten scoped checks are required for success; full G3
+stays false. Seven new offline tests drive real subprocess pipes with fake server
+and lookup output. No live inference or HTTP was executed. Scratch/native threads
+remain retained. Next eligible evidence is the user's bounded live UI run; this
+diagnostic does not complete the full live cancellation matrix, SearXNG or resume,
+and does not enable default/CLI automatic search.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

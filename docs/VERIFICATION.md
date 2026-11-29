@@ -5784,3 +5784,50 @@ remote outcome unknown, with no retry. Runtime CLI/default activation remains
 off, resume unsupported, live SearXNG pending and full G3 unpassed. Historic live
 proofs retain their earlier exact hashes. Next eligible task is preparation of a
 bounded user-run event-loop search verifier.
+
+
+### P13 bounded runtime UI search verifier — MOCK_VERIFIED (2026-11-29)
+
+The new opt-in diagnostic
+`python3 verify.py --run-live --probe-workflow-search-ui MODEL`
+shares the existing bounded workflow-search verifier's account/model preflight,
+one-turn/fixed-query bounds, isolated-payload inspection, source framing and
+unverified-source/controller checks. Runtime activation stays off by default.
+It configures the internal event-loop consent path and executes actual run_chat,
+with a diagnostic ChatShell subclass restricting commands to status/help, exact
+search confirmation/decline, cancel and exit. Initial dispatch occurs once;
+user commands cannot start another turn, accept native permissions or mark checks.
+The collector/shell hooks are restored after lookup shutdown on every exit.
+
+The user must type /status while the displayed exact query proposal is pending
+before /confirm-search TOKEN is accepted. The runtime still validates the exact
+shown, single-use, current-attempt token. The verifier never synthesizes consent.
+Terminal automatically ends the UI; timeout, EOF, decline and cancellation cannot
+imply approval or trigger retries. Success requires all seven existing observed
+search checks plus searchPreviewDisplayed, inputResponsive and
+uiConfirmationObserved. Input responsiveness means a status command was processed
+while consent was pending, not a general latency guarantee. g3Passed remains false.
+A native thread/scratch are retained when created, and reported models stay null
+when actual dispatch metadata is absent. Report JSON excludes tokens, markers,
+source bodies and local paths.
+
+Seven new tests in tests/test_workflow_search_ui_probe.py drive real subprocess
+stdin/stdout pipes with a fake native server and fake isolated collector. They
+cover the ten-check round trip, refusal to confirm before status, decline and
+unterminated EOF, blocked extra turns/approval/self-verification, out-of-scope
+query, duplicate request and transport failure, hook restoration and CLI opt-in,
+mode exclusivity, timeout and recovery incompatibility. The fixture waits for
+the completed nonce preview and keeps stdin open through happy-path completion.
+
+Targeted verifier/runtime tests passed 64 tests in 6.251s. Full offline discovery
+passed all 913 tests in 106.540s, with no skips. Compilation, diagnostic --help
+and git diff --check passed. No live account, model or HTTP request was made.
+Exact prepared hashes: runtime
+`719823b3d57f28a7ea025bc22db8cae1a319b324df2ca6d9ea2ba5854ba24c0a`,
+verifier `d15cce0ee3e67ebce3db23d9ae35cd18d4552b7b5bb4c0bc38136506e7b55d7c`,
+isolation diagnostic
+`4f18e7f58a200bbfa2513b4752d94502876a2589914b7385e261697db7a6158c`.
+This is prepared offline evidence, not a user-run live UI pass. Remaining evidence
+includes the bounded live UI run and the broader live cancellation/failure,
+private-context, SearXNG, resume and G3 gates. Factual source verification remains
+independent of the model's answer or claimed success.

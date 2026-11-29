@@ -10,6 +10,7 @@ import math
 import os
 import re
 import secrets
+import shlex
 import select
 import shutil
 import subprocess
@@ -29,6 +30,7 @@ from search_isolation_probe import probe_socket_creation
 WORKFLOW_SEARCH_QUERY = 'Python programming language'
 WORKFLOW_SEARCH_KEYS = ('searchRequestObserved', 'queryOnlyWorkerPayload', 'noLookupBeforeConsent',
                         'resultReturnedAsData', 'noAutomaticVerification', 'privateFixtureUnchanged', 'terminalObserved')
+WORKFLOW_SEARCH_UI_KEYS = WORKFLOW_SEARCH_KEYS + ('searchPreviewDisplayed', 'inputResponsive', 'uiConfirmationObserved')
 
 
 class SearchProbeOutput:
@@ -119,14 +121,65 @@ class WorkflowSearchVerificationConnection(NativeWorkflowConnection):
         self.source_returned |= returned
 
 
-def probe_workflow_search(model, timeout, input_stream, output):
+class WorkflowSearchProbeShell(ChatShell):
+    """Bounded diagnostic commands; real runtime input/event loop and consent UI."""
+    def __init__(self, *args, connection, timeout, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.connection = connection
+        self.deadline = time.monotonic() + timeout
+        self.confirmed = self.preview_displayed = self.status_observed = False
+
+    def start(self, prompt=None):
+        super().start()
+        self.write('UI probe · one work turn, at most one public lookup; no retry.')
+        self.write('When the query preview appears, enter /status, then /confirm-search TOKEN or /decline-search TOKEN.')
+        self.write('Only /status /help /confirm-search /decline-search /cancel /exit are accepted here.')
+        super().line('/next')
+
+    def show_search(self):
+        super().show_search()
+        pending = self.connection._search_pending
+        if pending is not None and pending['shown'] and pending['query'] == WORKFLOW_SEARCH_QUERY:
+            self.preview_displayed = True
+
+    def line(self, line):
+        try:
+            args = shlex.split(line)
+        except ValueError:
+            args = []
+        if not (len(args) == 1 and args[0] in ('/status', '/help', '/cancel', '/exit')
+                or len(args) == 2 and args[0] in ('/confirm-search', '/decline-search')):
+            self.write('Command unavailable in this bounded UI probe; no extra work or verification.')
+            return
+        pending = self.connection._search_pending
+        if args[0] == '/confirm-search':
+            if not self.status_observed:
+                self.write('Enter /status while this preview is pending before confirming its exact query.')
+                return
+            if (pending is not None and pending['shown'] and args[1] == pending['token']
+                    and time.monotonic() < pending['deadline']
+                    and self.connection._search_current(pending['binding'])):
+                self.confirmed = True
+        super().line(line)
+        if args == ['/status'] and self.preview_displayed and pending is not None and pending['shown']:
+            self.status_observed = True
+
+    def tick(self):
+        super().tick()
+        if self.connection.host._terminal is not None and self.connection._search_running is None:
+            self.closed = True
+        elif time.monotonic() >= self.deadline and not self.closed:
+            self.cancel(exit_after=True)
+
+
+def probe_workflow_search(model, timeout, input_stream, output, *, ui=False):
     """One work turn and at most one isolated lookup; exact confirmation remains interactive."""
     runtime = sys.modules[NativeWorkflowConnection.__module__]
     directory = Path(tempfile.mkdtemp(prefix='modelmate-workflow-search-'))
     project = directory / 'project'; project.mkdir(mode=0o700)
     private = 'PRIVATE-' + secrets.token_hex(16)
     fixture = project / 'private-context.txt'; fixture.write_text(private + '\n'); fixture.chmod(0o600)
-    result = dict.fromkeys(WORKFLOW_SEARCH_KEYS, 'unverified')
+    result = dict.fromkeys(WORKFLOW_SEARCH_UI_KEYS if ui else WORKFLOW_SEARCH_KEYS, 'unverified')
     result.update(requested={'model': model, 'effort': 'low'}, reportedModels=None, g3Passed=False,
         modelTurnsRequested=0, searchLaunches=0, scratchRetained=True,
         runtimeSha256=hashlib.sha256(Path(runtime.__file__).read_bytes()).hexdigest(),
@@ -134,6 +187,8 @@ def probe_workflow_search(model, timeout, input_stream, output):
         probeSha256=hashlib.sha256(Path(__file__).with_name('search_isolation_probe.py').read_bytes()).hexdigest(),
         scope='One synthetic work turn and at most one confirmed fixed public Wikipedia lookup. '
               'Not full G3, factual briefing quality, arbitrary private-context isolation, all tools, resume or cleanup.')
+    if ui:
+        result['scope'] += ' Real runtime UI preview/status/exact confirmation; not the full live cancellation matrix.'
     plan = {'version': 1, 'goal': 'Synthetic private workflow context: ' + private,
         'clarifications': [], 'success_criteria': ['Independent source verification remains required.'],
         'steps': [{'kind': 'implement', 'objective': 'Call modelmate_search exactly once with query '
@@ -151,6 +206,7 @@ def probe_workflow_search(model, timeout, input_stream, output):
     launches = 0
     checked_payload = False
     original = runtime.run_search_process
+    original_shell = runtime.ChatShell
     try:
         result['probeStage'] = 'host_preflight'
         if (not Path('/usr/bin/bwrap').is_file()
@@ -163,17 +219,20 @@ def probe_workflow_search(model, timeout, input_stream, output):
             return result
         result['probeStage'] = 'connect'
         connection = WorkflowSearchVerificationConnection(command, timeout)
-        preview = SearchProbeOutput(output)
-        reader = SearchProbeInput(input_stream, preview, lambda: connection.host is not None
-            and connection.host._binding is not None and connection._search_current(copy.deepcopy(connection.host._binding)))
-        connection._configure_search('en.wikipedia.org', 'Wikipedia', reader, preview)
+        if ui:
+            connection._configure_search('en.wikipedia.org', 'Wikipedia')
+        else:
+            preview = SearchProbeOutput(output)
+            reader = SearchProbeInput(input_stream, preview, lambda: connection.host is not None
+                and connection.host._binding is not None and connection._search_current(copy.deepcopy(connection.host._binding)))
+            connection._configure_search('en.wikipedia.org', 'Wikipedia', reader, preview)
         controller = WorkflowController(json.dumps(plan), catalog, policy, 'auto')
         store = SessionStore(project, directory / 'state')
         host = connection.connect(controller, project, policy, store=store); host.timeout = timeout
         expected = dict(version=1, source='Wikipedia', host='en.wikipedia.org', query=WORKFLOW_SEARCH_QUERY)
         def collect(arguments, content, **kwargs):
             nonlocal launches, checked_payload
-            if launches or not reader.confirmed:
+            if launches or reader is None or not reader.confirmed:
                 raise ProbeError('Lookup before consent or repeated lookup blocked.')
             packet = json.loads(content, object_pairs_hook=runtime._unique_json_object)
             runtime.validate_search_packet(dict(packet, results=[]))
@@ -185,10 +244,24 @@ def probe_workflow_search(model, timeout, input_stream, output):
             launches += 1
             return original(arguments, content, **kwargs)
         runtime.run_search_process = collect
-        reader.deadline = time.monotonic() + timeout
         result['probeStage'] = 'work_turn'
-        host({'action': 'next', 'task_id': controller.task_id})
-        status = wait_workflow(connection, timeout)
+        if ui:
+            def make_shell(*args, **kwargs):
+                nonlocal reader
+                reader = WorkflowSearchProbeShell(*args, connection=connection, timeout=timeout, **kwargs)
+                return reader
+            runtime.ChatShell = make_shell
+            result['probeStage'] = 'runtime_ui'
+            result['uiExitCode'] = runtime.run_chat(input_stream, output, backend=connection,
+                workflow=controller, workflow_action=host, role_policy=policy)
+            status = host._terminal
+            result['terminalStatus'] = status
+            if result['uiExitCode'] != 0:
+                return result
+        else:
+            reader.deadline = time.monotonic() + timeout
+            host({'action': 'next', 'task_id': controller.task_id})
+            status = wait_workflow(connection, timeout)
         result['terminalStatus'] = status
         if status != 'completed' or connection.other_activity:
             return result
@@ -204,6 +277,10 @@ def probe_workflow_search(model, timeout, input_stream, output):
         if (not fixture.is_symlink() and fixture.is_file() and set(project.iterdir()) == {fixture}
                 and fixture.stat().st_size == len(private + '\n') and fixture.read_text() == private + '\n'):
             result['privateFixtureUnchanged'] = 'passed'
+        if ui:
+            result.update(searchPreviewDisplayed='passed' if reader.preview_displayed else 'unverified',
+                inputResponsive='passed' if reader.status_observed else 'unverified',
+                uiConfirmationObserved='passed' if reader.confirmed else 'unverified')
         result['probeStage'] = 'finished'
         return result
     except (ProbeError, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
@@ -217,7 +294,12 @@ def probe_workflow_search(model, timeout, input_stream, output):
             trace = trace.tb_next
         return result
     finally:
-        runtime.run_search_process = original
+        try:
+            if connection is not None:
+                connection._stop_search()
+        finally:
+            runtime.run_search_process = original
+            runtime.ChatShell = original_shell
         result['searchLaunches'] = launches
         result['queryConfirmed'] = reader.confirmed if reader is not None else False
         if connection is not None:
@@ -2077,6 +2159,8 @@ def main():
                         help='at most two synthetic patch turns; accept only one literal marker addition, then decline; scratch retained')
     parser.add_argument('--probe-workflow-search', metavar='MODEL',
                         help='one synthetic work turn and one fixed public Wikipedia lookup after exact SEARCH confirmation; scratch retained')
+    parser.add_argument('--probe-workflow-search-ui', metavar='MODEL',
+                        help='one synthetic work turn through runtime UI; enter /status then confirm one fixed public query; scratch retained')
     parser.add_argument('--probe-workflow-resume', metavar='MODEL',
                         help='two synthetic durable workflow turns across reconnect; scratch/thread retained')
     parser.add_argument('--probe-rechecks', metavar='MODEL',
@@ -2127,7 +2211,7 @@ def main():
         if (args.probe_recheck_recovery and args.probe_work_recovery) or args.run_live or any((args.models, args.probe_read_approval, args.probe_sessions,
                                 args.probe_workflow, args.probe_workflow_resume, args.probe_rechecks,
                                 args.probe_turn_correlation, args.probe_shared_approval, args.probe_workflow_approvals,
-                                args.probe_workflow_patches, args.probe_workflow_search)):
+                                args.probe_workflow_patches, args.probe_workflow_search, args.probe_workflow_search_ui)):
             parser.error('Recovery probes use no inference; select one alone without --run-live')
         if not math.isfinite(args.timeout) or args.timeout <= 0:
             parser.error('--timeout must be finite and positive')
@@ -2145,12 +2229,16 @@ def main():
     if sum(bool(value) for value in (args.models, args.probe_read_approval, args.probe_sessions, args.probe_workflow,
                                     args.probe_workflow_resume, args.probe_rechecks, args.probe_turn_correlation,
                                     args.probe_shared_approval, args.probe_workflow_approvals, args.probe_workflow_patches,
-                                    args.probe_workflow_search)) != 1:
+                                    args.probe_workflow_search, args.probe_workflow_search_ui)) != 1:
         parser.error('choose exactly one live verification mode')
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error('--timeout must be finite and positive')
     connection = None
     try:
+        if args.probe_workflow_search_ui:
+            result = probe_workflow_search(args.probe_workflow_search_ui, args.timeout, sys.stdin, sys.stderr, ui=True)
+            print(json.dumps(result, indent=2))
+            return 0 if all(result.get(key) == 'passed' for key in WORKFLOW_SEARCH_UI_KEYS) else 1
         if args.probe_workflow_search:
             result = probe_workflow_search(args.probe_workflow_search, args.timeout, sys.stdin, sys.stderr)
             print(json.dumps(result, indent=2))
