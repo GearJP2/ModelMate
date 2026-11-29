@@ -215,7 +215,7 @@ Session grant ที่ขยายสิทธิ์ต้องชัดเจ
 | P10 | Workflow / checks / correction limit | P07, P09 | IN_PROGRESS: explicit-plan command-check happy path user LIVE_VERIFIED; broader permission/recovery gates pending | จำเป็น |
 | P11 | Local session persistence | P02 | MOCK_VERIFIED: storage API และ manual live checkpoints | ตรวจ data loss/privacy |
 | P12 | Resume / cancel / delete | P10, P11 | IN_PROGRESS: manual resume and synthetic tool recheck happy paths scoped LIVE_VERIFIED; native workflow cancellation scoped LIVE_VERIFIED; synthetic two-root scoped cleanup LIVE_VERIFIED | จำเป็น |
-| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; SearXNG MOCK_VERIFIED; broader privacy/UI gates open; hosted search remains disabled | จำเป็น |
+| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; SearXNG and event-loop consent/cancellation MOCK_VERIFIED; live UI verifier prepared; broader G3 open; hosted search remains disabled | จำเป็น |
 | P14 | Metrics และรายงาน | P10, P11 | IN_PROGRESS: local session elapsed/attempts/requested selections MOCK_VERIFIED; usage/backend telemetry unknown | ไม่จำเป็นถ้าไม่แตะ policy |
 | P15 | ติดตั้งและเอกสารผู้ใช้ | P08, P12, P14 | IN_PROGRESS: standalone install/help/preview/alias MOCK_VERIFIED; full release guide follows remaining gates | ตรวจคำกล่าวอ้าง |
 | P16 | End-to-end / evaluation / release | P01–P15 | IN_PROGRESS: scoped evaluation pilots and requirement coverage audit; release dependencies/gates remain open | จำเป็น |
@@ -1081,6 +1081,18 @@ was checked at `e28be63` (780 offline tests). Codex is still 0.172.0; Docker WSL
 integration is unavailable, so no independent clean environment was tested.
 The prepared bounded G2 command-approval probe awaits explicit live authorization.
 No release gate, live compatibility claim or evaluation result was advanced.
+
+2026-11-29 post-UI-verifier dependency audit at 76fbf17: the final offline suite
+passed 913 tests at the recorded hashes. P13 now includes internal consent UI,
+in-flight cancellation and a prepared bounded live UI verifier, but no user-run
+live UI result has been supplied. Historical scoped search/permission results
+remain version-bound; they do not authorize default automatic entry/search or
+complete the remaining native lifecycle matrix. SearXNG still lacks a trusted
+JSON-enabled endpoint; independent installation still lacks a second environment.
+P16 still needs authorized real-task examples, frozen acceptance criteria and
+separate calibration/held-out sets. The existing synthetic pilots do not supply
+that deliverable. No new inference, installation, benchmark or release pass was
+performed by this audit. See RELEASE_CHECKLIST.md for exact outstanding evidence.
 
 A3 installation-documentation fixture increment (2026-11-27), MOCK_VERIFIED:
 `examples/routing-pilot.py prepare --case install` freezes a broken guide and

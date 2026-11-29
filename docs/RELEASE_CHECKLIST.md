@@ -8,7 +8,7 @@ for the particular path, client version and platform being shipped. See
 | --- | --- | --- |
 | G1 account and dispatch | Live metadata-only catalog preview, requested-model paths, context recall and scoped resume | Reported dispatch telemetry is incomplete. |
 | G2 permissions and lifecycle | Scoped live native workflow denial, interruption, metadata inspection, recheck recovery, scoped deletion and attached runtime-owned STOP after recheck client loss. On 2026-11-28 the current bounded command and patch verifiers each passed all seven accept/deny checks, including durable decisions and single-use confirmation. | Broader live cancellation/failure paths, server/process-loss recovery and interactive CLI timing remain. The bounded command/patch results do not complete G2. |
-| G3 private search | User-run isolated Wikipedia DNS/TLS and 23 synthetic boundary/lifecycle checks passed at their recorded hashes. On 2026-11-29 the bounded workflow-search verifier also passed all seven query-consent/payload/result checks, with one requested work turn and one search launch. | Production Terminal/automatic activation, arbitrary-context privacy coverage, live SearXNG and full G3 remain open. The user has no trusted SearXNG instance yet. The earlier restricted agent profile denied sockets. Hosted search stays disabled in work threads. |
+| G3 private search | User-run isolated Wikipedia DNS/TLS and 23 synthetic boundary/lifecycle checks passed at their recorded hashes. On 2026-11-29 the bounded workflow-search verifier also passed all seven query-consent/payload/result checks, with one requested work turn and one search launch. | Internal Terminal consent/cancellation has offline pipe/worker evidence and a prepared live UI verifier. Its user-run result, automatic activation, arbitrary-context privacy coverage, live SearXNG and full G3 remain open. The user has no trusted SearXNG instance yet. The earlier restricted agent profile denied sockets. Hosted search stays disabled in work threads. |
 | G4 quota and billing | Offline admission and explicit recovery from exhausted or unknown quota. Live telemetry with observed account windows | Live exhausted/unknown admission paths and version-specific billing guarantees. |
 | G5 evaluation | Scored C1, C3, A1 and the two-step economy pilot. Three checkpoint display pairs graded with original and format-repaired outcomes. C2 CLI authoring, C4 parser-refactor, C5 JSON-migration, C6 concurrent-writer, C7 cleanup-review, C8 two-phase clarification, A2 project-planning and A3 installation-documentation fixtures/checkers are prepared with offline evidence only. | Run the prepared pairs with independent review, expand real/held-out task coverage and establish a defensible quota signal before estimating savings or enabling the trial rule by default. |
 | R13 installation | Standalone runtime on WSL2 with Python 3.11 and 3.12, including installation into a path containing spaces | Independent clean installation on a second environment and release packaging after required gates pass. |
@@ -313,3 +313,39 @@ and lookup output. No live inference or HTTP was executed. Scratch/native thread
 remain retained. Next eligible evidence is the user's bounded live UI run; this
 diagnostic does not complete the full live cancellation matrix, SearXNG or resume,
 and does not enable default/CLI automatic search.
+
+
+## Dependency audit after the UI verifier — 2026-11-29
+
+Inspected task cards/dependencies, DESIGN, runtime dispatch, both search verifier
+modes, installation requirements and evaluation deliverables at 76fbf17. The
+working tree was clean; no pending test process or new live result was inferred
+from retained scratch directories. The completed offline suite was 913 tests in
+106.540s at the hashes in VERIFICATION.md; it is not a release verdict.
+
+The next concrete external evidence is the user-run
+`verify.py --run-live --probe-workflow-search-ui MODEL` result. The command is
+prepared and pushed; no inference was replayed. Internal preview/status/consent
+and cancellation are implemented with offline coverage, while live UI and the
+broader cancellation/failure matrix remain unverified. An already sent query
+cannot be retracted, and search resume is unsupported.
+
+Remaining work is not all testing: default prompt-to-workflow behavior and
+automatic private search are still gated implementation/rollout work. Keep the
+current explicit entry and default-off search policy until their dependencies
+are proven. Native permission selection is still the fixed read-only/on-request
+profile; the current /permissions command reports it rather than changing it.
+Do not equate reporting that profile with a general permission selector or widen
+profiles to manufacture completion.
+
+Independent prerequisites remain a trusted HTTPS JSON-enabled SearXNG endpoint,
+a genuinely separate clean installation environment, and authorized real-task
+examples with frozen criteria and calibration/held-out separation. Existing
+synthetic pilots, this host's interpreter versions and earlier scoped live tests
+do not replace them. No such dataset or second host is established by the current
+checkout. Account/billing hard-cap guarantees and unreported actual dispatch also
+remain unknown; no savings or service guarantees can be inferred from local tests.
+
+No task, gate or release is marked complete by this audit. Missing prerequisites
+must be supplied or resolved explicitly; adding another mock or audit cannot
+substitute for them.

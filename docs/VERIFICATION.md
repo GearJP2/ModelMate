@@ -5831,3 +5831,21 @@ This is prepared offline evidence, not a user-run live UI pass. Remaining eviden
 includes the bounded live UI run and the broader live cancellation/failure,
 private-context, SearXNG, resume and G3 gates. Factual source verification remains
 independent of the model's answer or claimed success.
+
+
+### Post-UI-verifier dependency audit (2026-11-29)
+
+At 76fbf17, read the task/dependency map, P14–P16 acceptance criteria, DESIGN,
+RELEASE_CHECKLIST, INSTALL, EVALUATION and current runtime/verifier dispatch.
+The working tree was clean. Retained scoped search scratch directories are not
+new live result reports and were not used to infer a running process or completed
+UI verification. No raw session data was read or copied into the audit.
+
+Updated the current P13 summary and P16 dependency audit to distinguish internal
+UI/cancellation implementation and prepared live verification from unresolved
+G3, automatic entry/search, native permission selection, independent installation
+and real-task evaluation deliverables. A question about authorized evaluation
+examples is pending; none is assumed. The previous full offline result remains
+913 tests in 106.540s at the recorded hashes. This edit is documentation-only:
+git diff --check passed, with no rerun of inference, HTTP or the test suite.
+No release status or live gate was advanced.
