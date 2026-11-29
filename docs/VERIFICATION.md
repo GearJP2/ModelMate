@@ -5658,3 +5658,48 @@ an available deployment host; do not bypass this with random endpoints, retries,
 HTML parsing, new credentials or paid-provider fallback. The independent prepared
 workflow/Wikipedia verifier still awaits an explicitly chosen user-run result.
 `git diff --check` passes; no test-suite rerun is needed for this audit.
+
+### P13 bound workflow-search consent and handoff — user-run live result (2026-11-29)
+
+The user ran `python3 verify.py --run-live --probe-workflow-search gpt-6.1-sol`
+and supplied the fresh SEARCH confirmation for the fixed public query Python
+programming language to en.wikipedia.org. The report reached finished with
+terminalStatus completed. No confirmation token, private marker, retained path,
+native identifiers, source body or account data is copied here.
+
+All three reported source hashes match the current local files:
+
+- Runtime: `8dc3bb5d78c26744717f11e365c008e0ca91193739ee32ff3df83451823cbcf7`.
+- Verifier: `016eebb0567b7db868cb51e2ca870d7866dc152afb15ee591e00dbc42151248c`.
+- Isolation diagnostic: `4f18e7f58a200bbfa2513b4752d94502876a2589914b7385e261697db7a6158c`.
+
+All seven checks passed: searchRequestObserved, queryOnlyWorkerPayload,
+noLookupBeforeConsent, resultReturnedAsData, noAutomaticVerification,
+privateFixtureUnchanged and terminalObserved. The report records queryConfirmed
+true, modelTurnsRequested 1, searchLaunches 1, searchRequestsObserved 1 and
+otherToolActivityObserved false. These are host/verifier observations of the
+actual request, launcher payload, wire reply and controller state, not the
+model's claim that a check passed. They show the bounded search request did not
+transfer the synthetic private marker through its worker payload and the reply
+did not become automatic verification evidence.
+
+Status: scoped LIVE_VERIFIED for this fixed public query round trip from a work
+turn with synthetic private context. `g3Passed` remains false. Requested model/
+effort is gpt-6.1-sol/low; reportedModels is null, so actual dispatch identity is
+not established. The JSON does not report a Codex version; the session's previous
+version check reported 0.172.0. ScratchRetained and nativeThreadRetained are true;
+no cleanup is claimed.
+
+This does not prove factual briefing quality, arbitrary private-context isolation,
+all tool/permission paths, production Terminal input multiplexing/timing, resume
+or full G3. The earlier standalone Wikipedia DNS/TLS and 23 local boundary
+checks remain separately scoped at their recorded hashes. Live SearXNG still
+requires a selected JSON-enabled instance/deployment host; none is configured.
+Normal runtime CLI search activation remains gated.
+
+Only documentation changed to record this user-supplied live result. Source
+hashes and `git diff --check` were checked; no inference/HTTP request or test
+suite rerun was performed by the agent. The existing 882-test offline result
+remains distinct from this live evidence. The next eligible implementation work
+is the production interactive consent path and its timing/cancellation coverage;
+live SearXNG and second-environment installation need external host readiness.

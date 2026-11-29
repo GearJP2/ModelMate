@@ -215,7 +215,7 @@ Session grant ที่ขยายสิทธิ์ต้องชัดเจ
 | P10 | Workflow / checks / correction limit | P07, P09 | IN_PROGRESS: explicit-plan command-check happy path user LIVE_VERIFIED; broader permission/recovery gates pending | จำเป็น |
 | P11 | Local session persistence | P02 | MOCK_VERIFIED: storage API และ manual live checkpoints | ตรวจ data loss/privacy |
 | P12 | Resume / cancel / delete | P10, P11 | IN_PROGRESS: manual resume and synthetic tool recheck happy paths scoped LIVE_VERIFIED; native workflow cancellation scoped LIVE_VERIFIED; synthetic two-root scoped cleanup LIVE_VERIFIED | จำเป็น |
-| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia DNS/TLS scoped LIVE_VERIFIED; SearXNG general search MOCK_VERIFIED; full privacy/integration open; hosted search remains disabled | จำเป็น |
+| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; SearXNG MOCK_VERIFIED; broader privacy/UI gates open; hosted search remains disabled | จำเป็น |
 | P14 | Metrics และรายงาน | P10, P11 | IN_PROGRESS: local session elapsed/attempts/requested selections MOCK_VERIFIED; usage/backend telemetry unknown | ไม่จำเป็นถ้าไม่แตะ policy |
 | P15 | ติดตั้งและเอกสารผู้ใช้ | P08, P12, P14 | IN_PROGRESS: standalone install/help/preview/alias MOCK_VERIFIED; full release guide follows remaining gates | ตรวจคำกล่าวอ้าง |
 | P16 | End-to-end / evaluation / release | P01–P15 | IN_PROGRESS: scoped evaluation pilots and requirement coverage audit; release dependencies/gates remain open | จำเป็น |
@@ -938,6 +938,18 @@ Seventy-three targeted tests pass. This verifier has not been run live by the
 agent; it always reports g3Passed false and retains owned scratch/native threads
 if created. Model identity, factual quality, all tools, production UI, resume,
 cleanup and full G3 are outside scope. Runtime CLI activation stays off.
+
+Bounded workflow-search user-run milestone (2026-11-29), scoped LIVE_VERIFIED:
+at runtime 8dc3bb5d, verifier 016eebb0 and isolation diagnostic 4f18e7f5, all
+seven checks passed. Exactly one requested work turn and one search launch were
+reported, with fresh query confirmation, one observed search request, completed
+terminal status and no other observed tool activity. The query-only worker packet
+and untrusted source reply were observed; no automatic verification was created,
+and the private fixture stayed unchanged. Reported models remain null; g3Passed
+remains false. Scratch and the bound native thread are retained, not cleaned up.
+This validates the fixed public Wikipedia round trip under the verifier's consent
+IO, not production Terminal multiplexing, arbitrary private-context isolation,
+factual briefing quality, all tools, resume, live SearXNG or complete G3.
 
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
