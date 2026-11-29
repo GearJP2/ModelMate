@@ -44,7 +44,7 @@ authorization; no subscription turn was requested by this revalidation.
 | R07 correction budget | Controller owns initial attempt plus two corrections, explicit extensions and durable counters; test_workflow.py, test_workflow_persistence.py, test_recheck_ledger.py | Broader live correction/recovery paths; no model-generated counter or test claim can satisfy the controller. |
 | R08 strong review only where needed | Risk/review validation, role bindings and scoped escalation; test_routing.py, test_workflow.py, test_modes.py | Comparative quality evidence for the bound roles and complex/high-risk real tasks. |
 | R09 local sessions / resume / delete | Atomic project-local storage, locks, native bindings, terminal work-turn correlation after a lost start binding, unknown-check retirement as UNVERIFIED, reconciliation and scoped deletion; test_sessions.py, test_lifecycle.py, test_native_resume.py, test_recheck_recovery.py | Work-turn correlation and missing/unknown-check resume have offline evidence only. Live runtime/server-loss and interactive shared-recheck recovery evidence remain open; missing native thread ID discovery remains unsupported. |
-| R10 private web search / citations | Separate confirmed-query Wikipedia/SearXNG commands, internal fixed-profile isolated launcher with local boundary evidence, selectable JSON result handoff into a new workflow goal, and explicit human source verdicts; test_web_policy.py, test_workflow_entry.py. The 2026-11-29 user-run isolated Wikipedia DNS/TLS smoke passed. | Result handoff has offline evidence only; search is not an automatic workflow step. Live SearXNG and the full G3 isolation/injection/provenance/integration evidence remain open; hosted search stays disabled. Imported candidates and human source verification are not automatic fact checking. |
+| R10 private web search / citations | Separate confirmed-query Wikipedia/SearXNG commands, fixed-profile isolated launcher, selectable JSON result handoff and human source verdicts. An internal bound dynamic-tool search round trip now has offline evidence; test_workflow_search.py. The 2026-11-29 user-run isolated Wikipedia DNS/TLS smoke passed at its recorded hash. | Internal search registration is off by default and has no CLI rollout; dedicated confirmation-stream tests do not prove interactive UI timing, live workflow privacy or resume. Live SearXNG and the remaining G3 integration gates stay open; hosted search stays disabled. Returned/imported candidates are not automatic fact checking. |
 | R11 quota pause / fresh reset check | Fresh admission per controller turn, unknown/exhausted pause and explicit recovery; test_quota.py, test_native_workflow.py | Live exhausted/unknown paths and account-specific applicable bucket evidence. No timed automatic restart or bypass is implemented. |
 | R12 honest time / actual model / usage | Local timing, separate/combined planning-workflow wall time, separate observed planning-turn usage/reroutes, requested selections and unknown fields; test_metrics.py, test_native_workflow.py | Actual dispatch telemetry remains incomplete; quota observations cannot establish savings without attributable paired measurements. |
 | R13 one-file Linux/WSL2 runtime | Standalone install/help/offline preview/missing-Codex/quoted alias checks; test_standalone.py | Complete target-environment release verification after G1–G4 and relevant failure gates pass. |
@@ -151,6 +151,21 @@ packet. Offline tests cover a confirmed proposal's isolated packet and existing
 untrusted source-result import, with separate START still required. This is
 parent-side preparation, not automatic CLI/workflow activation or a new live G3
 result. Past live hashes remain recorded separately from the updated runtime.
+
+The internal stdio prototype now registers a query-only dynamic tool only after
+explicit controller-side configuration on a fresh connection. Endpoint choice
+is not a tool argument. Only that configured connection opts into experimental
+API fields at initialization; default handshakes are unchanged. This protocol
+capability does not grant tool execution or change native sandbox permissions.
+Its request/reply bridge binds the active attempt,
+thread, turn, RPC ID and call ID; duplicate, foreign or authority-bearing calls
+cannot search. Fresh consent is followed by another state/queued-event check;
+terminal/disconnect observations during consent prevent launch, and late results
+are discarded. Returned sources create no verification evidence or grants.
+Default connections and the public CLI do not enable this prototype. Resume,
+WebSocket operation and production interactive input multiplexing are outside
+its supported scope. Live integration and remaining G3 gates must pass before
+rollout; synthetic transport evidence alone cannot enable it.
 
 The 2026-11-27 user-run command probe on Codex 0.172.0 returned ProbeError in
 the approve phase with all seven checks unverified. Its original exception

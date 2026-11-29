@@ -982,6 +982,10 @@ python3 "$HOME/Coding/Hobby/ModelMate/modelmate.py" --search-wikipedia th
 ส่วน adapter ภายในสำหรับข้อเสนอจาก workflow ถือว่าคำค้นอาจมีข้อมูลส่วนตัว
 และต้องยืนยันใหม่เช่นกัน การเตรียม adapter นี้ยังไม่เปิดค้นอัตโนมัติใน workflow
 
+prototype ภายในสามารถรับคำขอค้นที่ผูกกับ workflow turn และส่งผลกลับเป็นข้อมูลได้แล้ว
+แต่ยังใช้ช่องยืนยันแยกในการทดสอบ ไม่มี CLI flag เปิดใช้ และยังไม่รองรับ resume
+หรือยืนยันว่า interactive Terminal พร้อมใช้งานจริง ต้องผ่าน G3 ที่เหลือก่อนเปิดใช้
+
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 
 ```bash

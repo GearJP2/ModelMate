@@ -908,6 +908,23 @@ This prepares the internal consent boundary; it does not enable automatic search
 implement public-query classification or complete runtime workflow dispatch/G3.
 Live SearXNG remains pending because the user has no trusted instance yet.
 
+Internal workflow-search RPC bridge (2026-11-29), MOCK_VERIFIED: a new,
+unconnected stdio NativeWorkflowConnection can be configured internally with a
+controller-owned endpoint and dedicated confirmation/output streams. Only then
+does initialize opt into experimentalApi and thread/start register the exact
+query-only modelmate_search dynamic tool. Default initialization stays unchanged.
+The item/tool/call route validates the current thread/turn/attempt, tool/namespace,
+strict query arguments and one-use RPC/call identities before consent. After
+confirmation it collects queued terminal/disconnect observations before launch;
+after transport it rechecks identity before returning untrusted source data.
+No source result becomes a grant, plan rewrite or passed check. Resume and
+endpoint reconfiguration are rejected; default connections register no tool.
+Eighty-two targeted tests pass, including real fake-App-Server round trips,
+private-goal exclusion from launcher packets and owned-process disconnect during
+consent. This is an internal prototype with separate confirmation IO, not a
+CLI/interactive rollout, timed UI integration or live G3 pass. SearXNG and the
+remaining live privacy/activation gates stay open; no model/HTTP test was run.
+
 ไฟล์: modelmate.py, tests/test_web_policy.py, docs/VERIFICATION.md
 ใช้การออกแบบที่ผ่าน G3: execution context ปิด hosted search,
 search context ได้เฉพาะ approved/public query และไม่มี access ไปข้อมูลส่วนตัว

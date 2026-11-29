@@ -5497,3 +5497,71 @@ Probe SHA-256 remains `4f18e7f58a200bbfa2513b4752d94502876a2589914b7385e261697db
 
 Full offline verification (`python3 -m unittest discover -s tests -v`) passed
 all 858 tests in 104.552 seconds, with no skips.
+
+### P13 internal bound workflow-search RPC bridge (2026-11-29)
+
+An experimental schema export from installed Codex 0.172.0 confirms thread/start
+dynamicTools function specs and item/tool/call requests with arguments, callId,
+threadId, turnId, tool and optional namespace. Replies contain success and
+contentItems; this prototype emits only inputText. Schema export/version reads
+made no account/model call. A stable-schema export omits dynamicTools, so only
+configured prototype connections opt into experimentalApi at initialize. Default
+handshakes are unchanged; fake registration requires the opt-in and tests check
+its absence by default. This protocol capability changes no native permission
+profile or grant. The read-only PATH-alias warning did not prevent
+version/schema output; no host permission change was attempted.
+
+NativeWorkflowConnection now has an internal pre-connect configuration method
+for a fixed host/source and dedicated confirmation/output streams. It validates
+the host/source before registration, accepts stdio only, and registers exactly
+one query-only modelmate_search function on that configured fresh thread.
+Default connections register no dynamic search tool. Reconfiguration after
+connect and prototype search resume are rejected, preserving no-replay policy.
+No CLI activation or new dependency is added.
+
+The request route binds the active controller attempt and exact thread/turn,
+requires the expected tool and no namespace, and rejects extra argument/context/
+authority fields. RPC and call identities, scoped to their thread/turn, are consumed before consent or worker
+launch; changed-query reuse cannot perform a second lookup. Malformed RPC IDs
+cannot obtain a response or search. Seen identities are bounded in memory.
+The parent uses the existing private/unknown proposed-query gate and sends only
+the approved query plus fixed source/host through the existing isolated launcher.
+
+After user confirmation the adapter drains available protocol bytes and checks
+queued terminal/new-request/disconnect observations before launch. It also checks
+controller state, attempt identity, interruption and pending native approval.
+It rechecks the binding after lookup; a terminal observation discards the results
+without retry. An owned fake-server disconnect during consent prevents lookup
+and leaves response outcome unknown. Exceptions are sanitized in failure replies;
+send failure is not replayed. Results are framed as untrusted source candidates,
+not instructions or verification. Controller plan/checks, tool grants and evidence
+do not change merely because search succeeds.
+
+`PYTHONPATH=tests python3 -m unittest test_workflow_search test_search_provenance
+test_native_workflow test_workflow_entry test_isolated_search test_doctor -q`
+passed 82 tests in 2.335 seconds. Twelve new tests cover registration, consent and
+in-turn result round trip; user cancellation/EOF/stale tokens; foreign/extra/
+namespace/authority inputs; duplicate RPC/call identities with changed queries;
+terminal bytes queued during consent; transport failure/redaction/no retry;
+actual owned server termination during consent; terminal observation after lookup;
+default-off/configuration/resume guards; invalid RPC IDs; legal identity reuse
+in a new host-validated turn with fresh consent (an isolated deduplication unit
+test); and a private goal sent
+only to the fake work model while the actual launcher packet contains only the
+approved minimal query. One launcher-collector test uses a mocked child response;
+no live HTTP or model turn runs. The fake source's injection text stays data and
+the controller remains CHECKING with no generated evidence, rather than DONE.
+
+This is an internal stdio prototype with dedicated confirmation streams. It does
+not prove production Terminal input multiplexing/timing, arbitrary connection-loss
+recovery, WebSocket search, live workflow privacy or full G3. Those gates, live
+SearXNG and A4 remain open. Prior scoped live records retain their original
+hashes. Compilation and `git diff --check` pass. A test-observation race was
+removed by observing actual outbound send calls instead of assuming the fake
+server's trace write had already occurred after an injected terminal event.
+
+Runtime SHA-256: `8dc3bb5d78c26744717f11e365c008e0ca91193739ee32ff3df83451823cbcf7`.
+
+Final full offline verification (`python3 -m unittest discover -s tests -v`)
+passed all 870 tests in 101.105 seconds, with no skips, after the turn-scoped
+identity and experimental-handshake checks were included.
