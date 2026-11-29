@@ -177,6 +177,19 @@ before account/model access. `g3Passed` remains false even if every scoped check
 passes; factual briefing quality, production UI, resume, cleanup and live SearXNG
 remain separate. This is an opt-in verifier, not public runtime activation.
 
+SearXNG readiness was rechecked on 2026-11-29. The
+[official Search API documentation](https://docs.searxng.org/dev/search_api.html)
+states that requesting a disabled format returns 403 and many public instances
+disable JSON/CSV/RSS. The [public directory](https://searx.space/) is therefore
+discovery metadata, not proof that a listed instance supports this client's
+confirmed POST JSON request. Candidate /config metadata was inaccessible through
+the browsing tool; no inference about those instances' actual API state is made.
+No candidate search was sent or endpoint selected, and no automatic host rotation
+or HTML fallback was added. Docker's version command still exits 1 because WSL
+integration is unavailable. No container/host configuration or dependency was
+changed. A user-selected JSON-enabled HTTPS instance (or a separately prepared
+deployment on an available host) is still needed for the SearXNG live check.
+
 The 2026-11-27 user-run command probe on Codex 0.172.0 returned ProbeError in
 the approve phase with all seven checks unverified. Its original exception
 location was not captured; the cause is unresolved. The updated verifier now

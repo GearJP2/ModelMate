@@ -5631,3 +5631,30 @@ Isolation diagnostic SHA-256 remains
 
 Final full offline verification (`python3 -m unittest discover -s tests -v`)
 passed all 882 tests in 103.062 seconds, with no skips. No live probe was run.
+
+### SearXNG endpoint readiness follow-up (2026-11-29)
+
+The feature branch remains at b4c00c2 before this documentation-only audit, with
+no working-tree changes. No retained workflow-search probe directory was found;
+matching test-log filenames are not probe directories or evidence of a live job.
+The prepared live workflow-search result is still awaited; no probe was replayed.
+
+The public [SearXNG directory](https://searx.space/) and machine-readable directory
+were read as service-discovery metadata. The
+[official Search API documentation](https://docs.searxng.org/dev/search_api.html)
+explains disabled-format 403 responses and that many public instances disable
+non-HTML output. Candidate /config pages could not be accessed through the
+browsing tool, so no JSON-enabled instance was verified or selected. There was
+no query to a candidate instance, model/account access or ModelMate lookup;
+documentation discovery through the browsing tool is not G3 transport evidence.
+No service health, privacy/trust or API-compatibility verdict follows from being
+listed online or from a browser fetch limitation.
+
+`docker version --format '{{.Server.Version}}'` exited 1: the Docker command is
+unavailable in this WSL 2 distro and its wrapper recommends Desktop WSL integration.
+No engine was reached, host setting changed, image pulled or service installed.
+The next SearXNG dependency is a selected trusted JSON-enabled HTTPS endpoint or
+an available deployment host; do not bypass this with random endpoints, retries,
+HTML parsing, new credentials or paid-provider fallback. The independent prepared
+workflow/Wikipedia verifier still awaits an explicitly chosen user-run result.
+`git diff --check` passes; no test-suite rerun is needed for this audit.

@@ -939,6 +939,17 @@ agent; it always reports g3Passed false and retains owned scratch/native threads
 if created. Model identity, factual quality, all tools, production UI, resume,
 cleanup and full G3 are outside scope. Runtime CLI activation stays off.
 
+SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
+The public instance directory and official Search API documentation were checked;
+an online HTML instance is not proof of enabled JSON, and official docs note that
+many public instances disable non-HTML formats. Candidate /config metadata could
+not be read through the browsing tool, which does not establish API failure or
+availability. No instance search was sent and no endpoint was configured. Docker
+is still unavailable in this WSL distro (version command exits 1), so a local
+container deployment is not available without an external host change. No host
+setting, service, dependency or paid provider was changed. SearXNG live proof
+remains pending independently of the prepared workflow/Wikipedia verifier.
+
 ไฟล์: modelmate.py, tests/test_web_policy.py, docs/VERIFICATION.md
 ใช้การออกแบบที่ผ่าน G3: execution context ปิด hosted search,
 search context ได้เฉพาะ approved/public query และไม่มี access ไปข้อมูลส่วนตัว
