@@ -894,6 +894,20 @@ apply, and resume cannot rewrite this context. This handoff has offline evidence
 only; automatic queries/private-context isolation and the remaining G3 evidence
 are still open.
 
+Parent-side query provenance increment (2026-11-29), MOCK_VERIFIED:
+the existing isolated confirmation adapter now accepts a text-only proposed_query
+for future controller use. Supplied proposals are always labeled workflow/
+unknown and potentially private; no caller/model public/approved flag is accepted.
+Every proposal still requires fresh exact host/query SEARCH confirmation before
+any launcher setup. The worker receives only the existing host/source/query
+packet, never history or provenance/permission authority. Interactive entry keeps
+its existing query-line flow and explicitly makes no public-data certification.
+Sixty-one targeted tests pass, including proposal -> isolated packet -> existing
+source-result handoff and separate START cancellation without opening a backend.
+This prepares the internal consent boundary; it does not enable automatic search,
+implement public-query classification or complete runtime workflow dispatch/G3.
+Live SearXNG remains pending because the user has no trusted instance yet.
+
 ไฟล์: modelmate.py, tests/test_web_policy.py, docs/VERIFICATION.md
 ใช้การออกแบบที่ผ่าน G3: execution context ปิด hosted search,
 search context ได้เฉพาะ approved/public query และไม่มี access ไปข้อมูลส่วนตัว

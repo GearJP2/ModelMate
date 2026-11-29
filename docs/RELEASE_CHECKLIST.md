@@ -8,7 +8,7 @@ for the particular path, client version and platform being shipped. See
 | --- | --- | --- |
 | G1 account and dispatch | Live metadata-only catalog preview, requested-model paths, context recall and scoped resume | Reported dispatch telemetry is incomplete. |
 | G2 permissions and lifecycle | Scoped live native workflow denial, interruption, metadata inspection, recheck recovery, scoped deletion and attached runtime-owned STOP after recheck client loss. On 2026-11-28 the current bounded command and patch verifiers each passed all seven accept/deny checks, including durable decisions and single-use confirmation. | Broader live cancellation/failure paths, server/process-loss recovery and interactive CLI timing remain. The bounded command/patch results do not complete G2. |
-| G3 private search | The 2026-11-29 user-run isolated English Wikipedia lookup passed scoped DNS/TLS/result-URL checks with one launch and zero model turns. The same Terminal's default diagnostic passed all 23 synthetic private-boundary/runtime/proc/lifecycle checks. | Live SearXNG, query-provenance/automatic integration and full G3 remain open. The user has no trusted SearXNG instance yet; a bounded opt-in isolated verifier is prepared. The earlier restricted agent profile denied sockets. Hosted search stays disabled in work threads. |
+| G3 private search | The 2026-11-29 user-run isolated English Wikipedia lookup passed scoped DNS/TLS/result-URL checks with one launch and zero model turns. The same Terminal's default diagnostic passed all 23 synthetic private-boundary/runtime/proc/lifecycle checks at runtime 7f32dce4. A parent-side text-proposal consent boundary now has offline evidence. | Live SearXNG, actual automatic workflow query dispatch/provenance integration and full G3 remain open. The user has no trusted SearXNG instance yet; a bounded opt-in isolated verifier is prepared. The earlier restricted agent profile denied sockets. Hosted search stays disabled in work threads. |
 | G4 quota and billing | Offline admission and explicit recovery from exhausted or unknown quota. Live telemetry with observed account windows | Live exhausted/unknown admission paths and version-specific billing guarantees. |
 | G5 evaluation | Scored C1, C3, A1 and the two-step economy pilot. Three checkpoint display pairs graded with original and format-repaired outcomes. C2 CLI authoring, C4 parser-refactor, C5 JSON-migration, C6 concurrent-writer, C7 cleanup-review, C8 two-phase clarification, A2 project-planning and A3 installation-documentation fixtures/checkers are prepared with offline evidence only. | Run the prepared pairs with independent review, expand real/held-out task coverage and establish a defensible quota signal before estimating savings or enabling the trial rule by default. |
 | R13 installation | Standalone runtime on WSL2 with Python 3.11 and 3.12, including installation into a path containing spaces | Independent clean installation on a second environment and release packaging after required gates pass. |
@@ -142,6 +142,15 @@ inference quota or retry. It warns that the instance may forward the query.
 Do not use the non-isolated standalone search CLI as replacement evidence for
 this isolated check. No public endpoint was guessed or contacted, and no service
 was installed; live SearXNG remains pending independently of other P13 work.
+
+The next internal increment adds text-only proposed queries to the existing
+isolated confirmation adapter. All proposals are private/unknown until exact
+per-query user consent; public-looking text and model approval labels cannot
+bypass it. No public/approved override or provenance authority enters the worker
+packet. Offline tests cover a confirmed proposal's isolated packet and existing
+untrusted source-result import, with separate START still required. This is
+parent-side preparation, not automatic CLI/workflow activation or a new live G3
+result. Past live hashes remain recorded separately from the updated runtime.
 
 The 2026-11-27 user-run command probe on Codex 0.172.0 returned ProbeError in
 the approve phase with all seven checks unverified. Its original exception

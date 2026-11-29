@@ -5453,3 +5453,47 @@ Prepared probe SHA-256 is `4f18e7f58a200bbfa2513b4752d94502876a2589914b7385e2616
 
 Full offline verification (`python3 -m unittest discover -s tests -v`) passed
 all 851 tests in 104.896 seconds, with no skips.
+
+### P13 parent-side proposed-query consent boundary (2026-11-29)
+
+The existing run_isolated_confirmed_search adapter now accepts an optional
+text-only proposed_query for future workflow-controller use. Shared confirmation
+labels that path as workflow/unknown and potentially private, without inspecting
+keywords or trusting a model's public/approved classification. A fresh exact
+SEARCH token binds the displayed host and complete validated query before any
+launcher call. Interactive query entry remains compatible and explicitly does
+not certify user input as public. Invalid objects, empty/whitespace-only,
+oversized or control-containing proposals cannot launch.
+
+The isolated adapter still transfers only version/source/host/query through the
+existing bounded worker protocol. Provenance is parent-owned UI context, not an
+authority field the model can submit or export. Private history after the
+confirmation stays unread. Cancel, EOF, stale/incomplete confirmation and old
+query tokens cannot authorize a new request; transport failure does not retry.
+An approved query can still contain user-authorized private text; the claim is
+explicit consent and minimized context transfer, not automatic privacy detection.
+
+`PYTHONPATH=tests python3 -m unittest test_search_provenance test_isolated_search
+test_web_policy test_workflow_entry -q` passed 61 tests in 0.763 seconds. Seven
+new tests cover private/unknown/public-looking and model-authority-looking
+proposals, exact preview and unread trailing history, invalid text/context
+objects, one-time confirmation across queries, failure/no retry, actual parent
+launcher packet construction with a mocked collector, and confirmed packet
+handoff into the existing untrusted source-result import with separate START
+cancellation before backend creation. The handoff fixture supplies the existing
+required check binding and a real file-descriptor confirmation stream; no check
+command or model turn runs. Existing source-import policy tests remain passing.
+
+No automatic query dispatch, public-origin classifier, new CLI search activation
+or controller grant/evidence source is added. This prepares the parent consent
+boundary; full workflow integration and G3 remain open. No model/account/HTTP
+request was made, and no SearXNG instance is available yet. The earlier scoped
+live command/patch/Wikipedia/boundary results retain their original exact hashes;
+they are not relabeled as live tests of this updated runtime. Compilation and
+diff checks pass.
+
+Runtime SHA-256: `7f9762fbd1bd72206e404e06fa37f0490656cd9a62d7f6bc557abd18ce6fc76d`.
+Probe SHA-256 remains `4f18e7f58a200bbfa2513b4752d94502876a2589914b7385e261697db7a6158c`.
+
+Full offline verification (`python3 -m unittest discover -s tests -v`) passed
+all 858 tests in 104.552 seconds, with no skips.

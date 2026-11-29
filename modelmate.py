@@ -6134,10 +6134,11 @@ def run_isolated_search(query, host, source):
         raise ProbeError('Isolated search setup failed; no retry was attempted.') from None
 
 
-def run_isolated_confirmed_search(input_stream, output, host, source, *, json_output=None):
+def run_isolated_confirmed_search(input_stream, output, host, source, *, json_output=None, proposed_query=None):
     validate_search_packet(dict(version=1, source=source, host=host, query='preview', results=[]))
     return run_confirmed_search(input_stream, output, host, source,
-        lambda query: run_isolated_search(query, host, source), json_output=json_output)
+        lambda query: run_isolated_search(query, host, source), json_output=json_output,
+        proposed_query=proposed_query)
 
 def run_search_process(command, content, *, cwd, timeout, output_limit=32768):
     """Collect a trusted launcher command; caller supplies consent and sandbox policy."""
@@ -6232,7 +6233,8 @@ def run_wikipedia_search(input_stream, output, language, *, json_output=None):
                                 lambda query: search_wikipedia(query, language), json_output=json_output)
 
 
-def run_confirmed_search(input_stream, output, host, source, search, *, json_output=None):
+def run_confirmed_search(input_stream, output, host, source, search, *, json_output=None, proposed_query=None):
+    """Treat caller-proposed text as private/unknown; only fresh exact user consent sends it."""
     import secrets
     import unicodedata
 
@@ -6247,21 +6249,29 @@ def run_confirmed_search(input_stream, output, host, source, search, *, json_out
             return binary.readline(limit * 4).decode('utf-8')
         return input_stream.readline(limit)
 
-    write('พิมพ์คำค้น ' + source + ' หนึ่งบรรทัด แล้วกด Enter')
-    while True:
-        try:
-            line = read_line(1026)
-            break
-        except UnicodeDecodeError as exc:
-            if not exc.object.endswith(b'\n'):
-                raise ProbeError('คำค้นอ่านเป็น UTF-8 ไม่ได้ กรุณาเปิดคำสั่งค้นใหม่') from None
-            write('คำค้นอ่านเป็น UTF-8 ไม่ได้ กรุณาพิมพ์คำค้นใหม่แล้วกด Enter')
-    if not line.endswith('\n'):
-        raise ProbeError('Search requires a complete query line of up to 1024 characters.')
-    query = line.strip()
-    if (not query or len(query) > 1024 or any(unicodedata.category(c).startswith('C') for c in query)):
+    if proposed_query is None:
+        write('พิมพ์คำค้น ' + source + ' หนึ่งบรรทัด แล้วกด Enter')
+        while True:
+            try:
+                line = read_line(1026)
+                break
+            except UnicodeDecodeError as exc:
+                if not exc.object.endswith(b'\n'):
+                    raise ProbeError('คำค้นอ่านเป็น UTF-8 ไม่ได้ กรุณาเปิดคำสั่งค้นใหม่') from None
+                write('คำค้นอ่านเป็น UTF-8 ไม่ได้ กรุณาพิมพ์คำค้นใหม่แล้วกด Enter')
+        if not line.endswith('\n'):
+            raise ProbeError('Search requires a complete query line of up to 1024 characters.')
+        query = line.strip()
+        origin = 'ช่องป้อนข้อมูล ไม่ได้รับรองว่าเป็นข้อมูลสาธารณะ'
+    else:
+        if not isinstance(proposed_query, str):
+            raise ProbeError('A proposed search query must be text, not an authority or context packet.')
+        query = proposed_query
+        origin = 'ข้อเสนอจากบริบท workflow/แหล่งที่ไม่ทราบ อาจมีข้อมูลส่วนตัว'
+    if (not query.strip() or len(query) > 1024 or any(unicodedata.category(c).startswith('C') for c in query)):
         raise ProbeError('Invalid search query.')
     token = 'SEARCH ' + secrets.token_hex(4)
+    write('ที่มาคำค้น: ' + origin + ' · ต้องยืนยันข้อความและปลายทางก่อนส่ง')
     write('คำค้นที่จะส่งไปยัง ' + host + ' · ' + json.dumps(query, ensure_ascii=False))
     if source == 'SearXNG':
         write('SearXNG อาจส่งคำค้นนี้ต่อให้เครื่องมือค้นหาที่ instance เปิดใช้')
