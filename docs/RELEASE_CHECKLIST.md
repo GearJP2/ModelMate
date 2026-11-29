@@ -163,7 +163,7 @@ cannot search. Fresh consent is followed by another state/queued-event check;
 terminal/disconnect observations during consent prevent launch, and late results
 are discarded. Returned sources create no verification evidence or grants.
 Default connections and the public CLI do not enable this prototype. Resume,
-WebSocket operation and production interactive input multiplexing are outside
+WebSocket operation and production interactive rollout remain outside
 its supported scope. Live integration and remaining G3 gates must pass before
 rollout; synthetic transport evidence alone cannot enable it.
 
@@ -268,3 +268,16 @@ the specific result, avoiding account identifiers, session logs and quota
 screenshots in the repository. Use the known scoped probes before running
 any new permission or recovery scenario. Follow the frozen
 [evaluation protocol](EVALUATION.md) for the remaining paired cases.
+
+
+Internal event-loop search consent (2026-11-29), MOCK_VERIFIED: configured-only
+stdio connections can present the exact query/destination in ChatShell and wait
+for separate /confirm-search or /decline-search tokens without blocking pending
+consent processing. Tokens require a displayed preview, are single-use and expire
+with the attempt, terminal/disconnect or competing request. Unterminated slash
+commands at EOF are discarded. Actual subprocess/pipe tests cover status input,
+confirmation/replay, decline, EOF, terminal and disconnect; transport is mocked.
+After consent the existing bounded lookup is still synchronous, so cancellation
+latency during HTTP is not established. No CLI activation, resume, live UI pass
+or complete G3 is claimed. Next eligible work is bounded live UI verification
+and lookup cancellation integration; SearXNG remains a separate missing gate.

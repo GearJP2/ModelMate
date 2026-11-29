@@ -983,8 +983,13 @@ python3 "$HOME/Coding/Hobby/ModelMate/modelmate.py" --search-wikipedia th
 และต้องยืนยันใหม่เช่นกัน การเตรียม adapter นี้ยังไม่เปิดค้นอัตโนมัติใน workflow
 
 prototype ภายในสามารถรับคำขอค้นที่ผูกกับ workflow turn และส่งผลกลับเป็นข้อมูลได้แล้ว
-แต่ยังใช้ช่องยืนยันแยกในการทดสอบ ไม่มี CLI flag เปิดใช้ และยังไม่รองรับ resume
-หรือยืนยันว่า interactive Terminal พร้อมใช้งานจริง ต้องผ่าน G3 ที่เหลือก่อนเปิดใช้
+มี prototype event-loop ที่แสดงคำค้น/ปลายทางและรอ `/confirm-search TOKEN` หรือ
+`/decline-search TOKEN` แยกจากรหัส model/native tools ระหว่างรอยังรับสถานะและ
+terminal/disconnect ได้ รหัสใช้ครั้งเดียวและหมดอายุตาม attempt; ต้องกด Enter
+คำสั่งที่ขาด newline ตอน EOF จะถูกทิ้งโดยไม่อนุมัติ
+หลังยืนยัน lookup ยังทำงานแบบ synchronous ตาม timeout เดิม จึงยังไม่รับรองเวลา
+ตอบสนองของ `/cancel` ระหว่าง HTTP ไม่มี CLI flag เปิดใช้ ไม่รองรับ resume
+และยังต้องผ่าน live UI และ G3 ที่เหลือก่อนเปิดใช้
 
 ตรวจเส้นทาง workflow search แบบจำกัดขอบเขตได้ด้วย diagnostic:
 
@@ -999,7 +1004,7 @@ python3 verify.py --run-live --probe-workflow-search MODEL
 EOF/CANCEL/รหัสเก่าหรือเวลาเกินไม่อนุมัติ ไม่ retry และไม่อนุมัติ native tools อื่น
 รายงานตรวจ payload ที่ส่งจริงและผลที่กลับเป็น source candidate ไม่เชื่อคำอ้างของโมเดล
 scratch/native thread จะคงไว้ถ้าถูกสร้าง; ไม่อ้างว่าลบครบหรือผ่าน G3 ทั้งหมด
-ยังต้องมีผล live จากคำสั่งนี้ และยังไม่เปิดค้นอัตโนมัติผ่าน runtime CLI
+ผล user-run แบบจำกัดขอบเขตผ่านแล้วตาม VERIFICATION.md แต่ยังไม่เปิดค้นอัตโนมัติผ่าน runtime CLI
 
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 

@@ -951,6 +951,19 @@ This validates the fixed public Wikipedia round trip under the verifier's consen
 IO, not production Terminal multiplexing, arbitrary private-context isolation,
 factual briefing quality, all tools, resume, live SearXNG or complete G3.
 
+
+Internal event-loop search consent (2026-11-29), MOCK_VERIFIED: configured-only
+stdio connections can present the exact query/destination in ChatShell and wait
+for separate /confirm-search or /decline-search tokens without blocking pending
+consent processing. Tokens require a displayed preview, are single-use and expire
+with the attempt, terminal/disconnect or competing request. Unterminated slash
+commands at EOF are discarded. Actual subprocess/pipe tests cover status input,
+confirmation/replay, decline, EOF, terminal and disconnect; transport is mocked.
+After consent the existing bounded lookup is still synchronous, so cancellation
+latency during HTTP is not established. No CLI activation, resume, live UI pass
+or complete G3 is claimed. Next eligible work is bounded live UI verification
+and lookup cancellation integration; SearXNG remains a separate missing gate.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

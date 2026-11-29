@@ -5703,3 +5703,37 @@ suite rerun was performed by the agent. The existing 882-test offline result
 remains distinct from this live evidence. The next eligible implementation work
 is the production interactive consent path and its timing/cancellation coverage;
 live SearXNG and second-environment installation need external host readiness.
+
+
+### P13 event-loop pending search consent — MOCK_VERIFIED (2026-11-29)
+
+Runtime SHA-256:
+`d2fc40677214cb6a68024d9044c3d5fc1638d92dc4f9320e96a8c8c8ffda5b4d`.
+The existing internally configured stdio bridge now supports ChatShell consent
+without blocking the input/event loop while waiting for a decision. The parent
+shows the exact source, destination and query, then accepts a separate one-use
+/confirm-search or /decline-search token. A token cannot authorize an undisplayed
+preview or native/model permission. Attempt deadlines cannot be extended by
+creating a search nonce. Terminal/disconnect, expiry and competing requests
+invalidate pending consent; rejected competing identities cannot be replayed.
+The dedicated verifier streams remain supported and default connections stay off.
+
+Fourteen new tests in tests/test_workflow_search_ui.py cover these boundaries.
+Five drive real run_chat subprocesses through OS stdin/stdout pipes with a fake
+App Server and mocked lookup, including status while waiting, one-use approval,
+explicit decline, native terminal, server disconnect and EOF after a confirmation
+without newline. Shared run_chat handling now discards every unterminated slash
+command at EOF rather than executing a possible authorization; ordinary text
+handling is unchanged. No account, model or HTTP request was made by these tests.
+
+Validation: targeted search/UI/live-adapter tests passed 87 tests in 4.343s;
+full offline discovery passed all 896 tests in 106.768s, with no skips.
+Compilation and git diff --check passed. An earlier full-suite observation ended
+without a completion summary; no test process remained before this completed run.
+
+This is offline pending-consent UI evidence, not live Terminal readiness. Lookup
+after approval still runs synchronously under the existing collector timeout;
+/cancel latency during HTTP is unverified. No runtime CLI flag, resume support,
+automatic activation, SearXNG result or complete G3 is added. The prior user-run
+live result remains tied to runtime 8dc3bb5d, not this changed runtime. Next
+eligible work is bounded live UI verification and lookup cancellation integration.

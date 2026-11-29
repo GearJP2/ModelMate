@@ -1,0 +1,257 @@
+"""Search consent stays in the owning Terminal loop; fake App Server and transport only."""
+import io
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+import modelmate as runtime
+from test_routing import CATALOG, PLAN, POLICY, QUOTA
+from test_workflow_search import SERVER, RESULTS
+
+
+def open_backend(root, mode='normal'):
+    source = SERVER.replace('trace,catalog,quota,updates,mode=sys.argv[1:]',
+        'trace,catalog,quota,updates,mode,barrier=sys.argv[1:]\nimport time\nfrom pathlib import Path')
+    source = source.replace("elif method=='turn/interrupt': result={}",
+        "elif method=='turn/interrupt':\n"
+        "  emit({'method':'turn/completed','params':{'threadId':'thread','turn':{'id':'turn','status':'interrupted'}}})\n"
+        "  result={}")
+    source = source.replace(" emit({'id':message['id'],'result':result})",
+        " emit({'id':message['id'],'result':result})\n"
+        " if method=='turn/start' and mode in ('terminal-pending','disconnect-pending'):\n"
+        "  deadline=time.monotonic()+5\n"
+        "  while not Path(barrier).exists() and time.monotonic()<deadline: time.sleep(.01)\n"
+        "  if mode=='disconnect-pending': sys.exit(0)\n"
+        "  emit({'method':'turn/completed','params':{'threadId':'thread','turn':{'id':'turn','status':'completed'}}})")
+    connection = runtime.NativeWorkflowConnection([sys.executable, '-u', '-c', source,
+        str(root / 'trace'), json.dumps(CATALOG), json.dumps(QUOTA), '{}', mode, str(root / 'finish')], 1)
+    connection._configure_search('en.wikipedia.org', 'Wikipedia')
+    controller = runtime.WorkflowController(json.dumps(PLAN), CATALOG, POLICY, 'auto')
+    host = connection.connect(controller, root, POLICY)
+    host.configure_check(0, command='python3 --version', cwd=str(root))
+    return connection, controller, host
+
+
+DRIVER = r'''
+import json,sys
+from pathlib import Path
+import modelmate as runtime
+from test_workflow_search_ui import open_backend,RESULTS
+c,controller,host=open_backend(Path(sys.argv[1]),sys.argv[2])
+calls=[]
+def lookup(*args): calls.append(args); return RESULTS
+runtime.run_isolated_search=lookup
+try:
+ code=runtime.run_chat(sys.stdin,sys.stdout,backend=c,workflow=controller,workflow_action=host,role_policy=c.role_policy)
+ print('UI_RESULT '+json.dumps({'code':code,'calls':len(calls),'pending':c._search_pending is not None,
+  'state':controller.state,'checks':(controller.export_checkpoint()['active_attempt'] or {}).get('checks',[])}),flush=True)
+finally: c.close()
+'''
+
+
+class SearchUIUnitTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(); self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.c, self.controller, self.host = open_backend(self.root)
+        self.addCleanup(self.c.close)
+        self.output = io.StringIO()
+        self.shell = runtime.ChatShell(self.output, catalog=CATALOG, role_policy=POLICY,
+            workflow=self.controller, workflow_action=self.host)
+        self.shell.search_backend = self.c
+        self.host({'action': 'next', 'task_id': self.controller.task_id})
+        deadline = time.monotonic() + 2
+        while self.c._search_pending is None and time.monotonic() < deadline:
+            self.c.drain()
+            for key, _ in self.c.selector.select(.01): self.c.read_ready(key.fileobj)
+        self.assertIsNotNone(self.c._search_pending)
+        self.token = self.c._search_pending['token']
+
+    def test_confirmation_without_display_never_searches(self):
+        with patch('modelmate.run_isolated_search') as search:
+            self.assertFalse(self.c._answer_search(self.token, True))
+            search.assert_not_called()
+        self.assertIsNone(self.c._search_pending)
+
+    def test_displayed_exact_confirmation_runs_once_and_replay_fails(self):
+        self.shell.show_search()
+        self.assertIn('minimum public query', self.output.getvalue())
+        self.assertIn('en.wikipedia.org', self.output.getvalue())
+        with patch('modelmate.run_isolated_search', return_value=RESULTS) as search:
+            self.shell.line('/confirm-search ' + self.token)
+            self.shell.line('/confirm-search ' + self.token)
+            search.assert_called_once_with('minimum public query', 'en.wikipedia.org', 'Wikipedia')
+        self.assertIn('Invalid or expired', self.output.getvalue())
+        self.assertIsNone(self.c._search_pending)
+
+    def test_search_and_native_model_tokens_are_not_interchangeable(self):
+        self.shell.show_search()
+        before = self.controller.export_checkpoint()
+        with patch('modelmate.run_isolated_search') as search:
+            self.shell.line('/approve ' + self.token)
+            self.shell.line('/confirm-search foreign-model-token')
+            search.assert_not_called()
+        self.assertEqual(self.controller.export_checkpoint(), before)
+        self.assertEqual(self.c._search_pending['token'], self.token)
+
+    def test_decline_never_searches(self):
+        self.shell.show_search()
+        with patch('modelmate.run_isolated_search') as search:
+            self.shell.line('/decline-search ' + self.token)
+            search.assert_not_called()
+        self.assertIsNone(self.c._search_pending)
+
+    def test_expiry_invalidates_without_consent_or_lookup(self):
+        self.c._search_pending['deadline'] = time.monotonic() - 1
+        with patch('modelmate.run_isolated_search') as search:
+            self.shell.show_search()
+            self.shell.line('/confirm-search ' + self.token)
+            search.assert_not_called()
+        self.assertIsNone(self.c._search_pending)
+
+    def test_attempt_deadline_cannot_be_extended_by_a_fresh_search_nonce(self):
+        self.shell.show_search()
+        self.host._deadline = time.monotonic() - 1
+        with patch('modelmate.run_isolated_search') as search:
+            self.shell.line('/confirm-search ' + self.token)
+            search.assert_not_called()
+        self.assertIsNone(self.c._search_pending)
+
+    def test_partial_dedicated_stream_configuration_is_rejected(self):
+        candidate = object.__new__(runtime.NativeWorkflowConnection)
+        candidate._closed = False
+        candidate.websocket = candidate.host = candidate.thread_id = candidate._search_config = None
+        with self.assertRaises(runtime.ProbeError):
+            candidate._configure_search('en.wikipedia.org', 'Wikipedia', io.StringIO(), None)
+        self.assertIsNone(candidate._search_config)
+
+    def test_competing_request_expires_old_token_and_cannot_be_replayed(self):
+        request = {'id': 'other-request', 'method': 'item/tool/call', 'params': {
+            'threadId': 'thread', 'turnId': 'turn', 'callId': 'other-call',
+            'tool': 'modelmate_search', 'arguments': {'query': 'other query'}}}
+        with patch('modelmate.run_isolated_search') as search, patch.object(self.c, '_search_current', return_value=True):
+            self.c._respond_search(request)
+            self.c._respond_search(request)
+            self.c._respond_search(dict(request, id='different-rpc-same-call'))
+            self.shell.line('/confirm-search ' + self.token)
+            search.assert_not_called()
+        self.assertIsNone(self.c._search_pending)
+
+    def test_terminal_observation_invalidates_pending_token(self):
+        self.c.handle_event({'method': 'turn/completed', 'params': {'threadId': 'thread',
+            'turn': {'id': 'turn', 'status': 'completed'}}})
+        with patch('modelmate.run_isolated_search') as search:
+            self.c.drain(); self.shell.show_search()
+            self.shell.line('/confirm-search ' + self.token)
+            search.assert_not_called()
+        self.assertIsNone(self.c._search_pending)
+
+
+class SearchUIProcessTests(unittest.TestCase):
+    def start(self, mode='normal'):
+        directory = tempfile.TemporaryDirectory(); self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        repo = Path(runtime.__file__).parent
+        env = dict(os.environ, PYTHONPATH=str(repo) + os.pathsep + str(repo / 'tests'))
+        self.process = subprocess.Popen([sys.executable, '-u', '-c', DRIVER, str(self.root), mode],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            env=env, bufsize=0, start_new_session=True)
+        self.addCleanup(self.cleanup)
+        self.selector = selectors.DefaultSelector(); self.addCleanup(self.selector.close)
+        self.selector.register(self.process.stdout, selectors.EVENT_READ)
+        self.captured = b''
+        self.send('/next\n')
+        self.until(b'/decline-search ')
+        match = re.search(rb'/confirm-search ([0-9a-f]{32})', self.captured)
+        self.assertIsNotNone(match, self.captured.decode())
+        return match.group(1).decode()
+
+    def cleanup(self):
+        if self.process.poll() is None:
+            os.killpg(self.process.pid, signal.SIGKILL)
+            self.process.wait(timeout=2)
+        for stream in (self.process.stdin, self.process.stdout, self.process.stderr):
+            if stream is not None: stream.close()
+
+    def send(self, text):
+        self.process.stdin.write(text.encode()); self.process.stdin.flush()
+
+    def until(self, marker, after=0):
+        deadline = time.monotonic() + 4
+        while marker not in self.captured[after:] and time.monotonic() < deadline:
+            for key, _ in self.selector.select(.05):
+                data = os.read(key.fd, 65536)
+                if not data: self.fail(self.captured.decode(errors='replace'))
+                self.captured += data
+        self.assertIn(marker, self.captured[after:])
+
+    def finish(self):
+        output, error = self.process.communicate(timeout=4)
+        self.captured += output
+        self.assertFalse(error, error.decode())
+        match = re.search(rb'UI_RESULT (.+)\n', self.captured)
+        self.assertIsNotNone(match, self.captured.decode())
+        return json.loads(match.group(1))
+
+    def test_input_loop_remains_responsive_before_one_use_confirmation(self):
+        token = self.start()
+        position = len(self.captured)
+        self.send('/status\n')
+        self.until('เวลาในแชต'.encode(), position)
+        self.send('/confirm-search ' + token + '\n')
+        self.until('สถานะ: CHECKING'.encode())
+        self.send('/confirm-search ' + token + '\n')
+        self.until(b'Invalid or expired search confirmation token.')
+        self.send('/exit\n')
+        report = self.finish()
+        self.assertEqual(report['calls'], 1)
+        self.assertFalse(report['pending'])
+        self.assertEqual(report['checks'], [])
+        self.assertNotEqual(report['state'], 'DONE')
+
+    def test_eof_with_unterminated_confirmation_never_authorizes(self):
+        token = self.start()
+        self.send('/confirm-search ' + token)
+        self.process.stdin.close(); self.process.stdin = None
+        report = self.finish()
+        self.assertEqual(report['calls'], 0)
+        self.assertFalse(report['pending'])
+        self.assertIn(b'Incomplete command discarded at EOF', self.captured)
+
+    def test_explicit_decline_does_not_search(self):
+        token = self.start()
+        self.send('/decline-search ' + token + '\n')
+        self.until('สถานะ: CHECKING'.encode())
+        self.send('/exit\n')
+        self.assertEqual(self.finish()['calls'], 0)
+
+    def test_native_terminal_event_is_processed_while_consent_is_pending(self):
+        token = self.start('terminal-pending')
+        (self.root / 'finish').touch()
+        self.until('สถานะ: CHECKING'.encode())
+        self.send('/confirm-search ' + token + '\n')
+        self.until(b'Invalid or expired search confirmation token.')
+        self.send('/exit\n')
+        self.assertEqual(self.finish()['calls'], 0)
+
+    def test_disconnect_during_pending_consent_exits_without_lookup(self):
+        self.start('disconnect-pending')
+        (self.root / 'finish').touch()
+        report = self.finish()
+        self.assertEqual(report['calls'], 0)
+        self.assertFalse(report['pending'])
+        self.assertEqual(report['code'], 1)
+        self.assertNotEqual(report['state'], 'DONE')
+
+
+if __name__ == '__main__':
+    unittest.main()
