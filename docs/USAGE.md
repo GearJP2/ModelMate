@@ -986,6 +986,21 @@ prototype ภายในสามารถรับคำขอค้นที�
 แต่ยังใช้ช่องยืนยันแยกในการทดสอบ ไม่มี CLI flag เปิดใช้ และยังไม่รองรับ resume
 หรือยืนยันว่า interactive Terminal พร้อมใช้งานจริง ต้องผ่าน G3 ที่เหลือก่อนเปิดใช้
 
+ตรวจเส้นทาง workflow search แบบจำกัดขอบเขตได้ด้วย diagnostic:
+
+```bash
+python3 verify.py --run-live --probe-workflow-search MODEL
+```
+
+คำสั่งนี้ใช้ quota สูงสุดหนึ่ง work turn และค้น Wikipedia สาธารณะไม่เกินหนึ่งครั้ง
+ด้วยคำค้นตายตัว `Python programming language` จะวาง private marker สังเคราะห์
+ใน work context แล้วขอ SEARCH token ใหม่ก่อนส่งคำค้น ไม่ใช้ข้อมูลส่วนตัวจริง
+เมื่อไฟล์ที่ isolation profile ต้องใช้หรือการสร้าง socket ไม่พร้อม จะหยุดก่อนเปิดบัญชีหรือโมเดล
+EOF/CANCEL/รหัสเก่าหรือเวลาเกินไม่อนุมัติ ไม่ retry และไม่อนุมัติ native tools อื่น
+รายงานตรวจ payload ที่ส่งจริงและผลที่กลับเป็น source candidate ไม่เชื่อคำอ้างของโมเดล
+scratch/native thread จะคงไว้ถ้าถูกสร้าง; ไม่อ้างว่าลบครบหรือผ่าน G3 ทั้งหมด
+ยังต้องมีผล live จากคำสั่งนี้ และยังไม่เปิดค้นอัตโนมัติผ่าน runtime CLI
+
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 
 ```bash

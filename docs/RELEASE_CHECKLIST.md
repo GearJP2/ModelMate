@@ -167,6 +167,16 @@ WebSocket operation and production interactive input multiplexing are outside
 its supported scope. Live integration and remaining G3 gates must pass before
 rollout; synthetic transport evidence alone cannot enable it.
 
+The bounded `verify.py --run-live --probe-workflow-search MODEL` diagnostic is
+now prepared with offline evidence only. It allows one work turn with a synthetic
+private marker and at most one fixed public Wikipedia query after fresh SEARCH
+confirmation. It observes actual launcher payload and source-reply data, rejects
+pre-consent/extra/context-bearing transport, refuses a pass on other observed native tool activity, and
+does not grade a model's claimed success. Host isolation/socket preflight runs
+before account/model access. `g3Passed` remains false even if every scoped check
+passes; factual briefing quality, production UI, resume, cleanup and live SearXNG
+remain separate. This is an opt-in verifier, not public runtime activation.
+
 The 2026-11-27 user-run command probe on Codex 0.172.0 returned ProbeError in
 the approve phase with all seven checks unverified. Its original exception
 location was not captured; the cause is unresolved. The updated verifier now

@@ -5565,3 +5565,69 @@ Runtime SHA-256: `8dc3bb5d78c26744717f11e365c008e0ca91193739ee32ff3df83451823cbc
 Final full offline verification (`python3 -m unittest discover -s tests -v`)
 passed all 870 tests in 101.105 seconds, with no skips, after the turn-scoped
 identity and experimental-handshake checks were included.
+
+### P13 bounded workflow-search verifier preparation (2026-11-29)
+
+`verify.py --run-live --probe-workflow-search MODEL` prepares at most one work
+turn and one fixed public Wikipedia lookup. The work plan contains a synthetic
+private marker; it asks the selected subscription model to request only
+modelmate_search with query Python programming language and then stop. The
+verifier uses the existing internally gated connection and dedicated confirmation
+streams, with native hosted web/apps/plugins/agents disabled and the unchanged
+read-only/on-request policy. It never accepts native tool permission grants.
+
+Host mount-profile and resolver checks plus the existing no-connect socket
+creation probe run before constructing the App Server connection. Missing required
+profile files or failed tested socket creation stops with zero requested turns;
+namespace/DNS/TLS failures discovered later can still consume the one work turn.
+The live mode is exclusive with other
+verification/recovery modes and requires --run-live; default behavior makes no
+model or HTTP request. Only the explicit user command spends subscription quota.
+
+A bounded raw-FD reader observes exact complete user confirmation against the
+fresh token emitted by the trusted parent UI. It checks deadline and current
+request binding while waiting, reads no trailing history, and never auto-confirms.
+Before delegating the actual collector the host checks the exact four-field
+request and fixed source/host/query, marker absence, expected isolation flags,
+fresh consent and the one-lookup budget. Unknown context/authority payload and
+pre-consent calls cannot reach child transport. The original collector is restored
+on every exit. This instrumentation observes the existing launcher; it does not
+replace its namespace enforcement with a prompt or claim full sandbox proof.
+
+The seven required report checks are searchRequestObserved, queryOnlyWorkerPayload,
+noLookupBeforeConsent, resultReturnedAsData, noAutomaticVerification,
+privateFixtureUnchanged and terminalObserved. Passing requires completed native
+terminal observation without other observed tool activity, a real nonempty
+validated reply framed as untrusted data, and a controller still CHECKING with
+no generated verification evidence. The model's answer is not a verdict.
+Any repeated search request or second turn attempt fails closed without retry.
+Diagnostic location and counters/confirmation flags contain no payloads/IDs.
+No token, marker, source body, private trace or account identity enters the report.
+
+Scratch is retained; a bound native thread is retained if created. When a
+connection fails without a confirmed thread binding, nativeThreadRetained is null
+(unknown), not a claim of absence or cleanup. Reported models remain null and
+g3Passed is always false, including a fully passing scoped report. This does not
+prove actual dispatch identity, factual briefing quality, arbitrary private-context
+isolation, every tool path, production Terminal multiplexing, resume or cleanup.
+No live SearXNG instance is available and no service was selected or installed.
+
+`PYTHONPATH=tests python3 -m unittest test_workflow_search_probe test_workflow_search
+test_workflow_approval_probe test_search_isolation_probe -q` passed 73 tests in
+7.561 seconds. Twelve new fake-server/fake-transport tests cover successful
+one-turn observation, cancellation/EOF/stale/incomplete confirmation, private
+queries and repeated calls, sanitized transport failure/collector restoration,
+blocked pre-consent and history-bearing collector calls, other-tool activity,
+native accept/second-turn tripwires, exclusive opt-in CLI/all-check verdicts,
+expired confirmation/binding, host capability failure before account access,
+and unknown retention on an unbound connection failure. These are offline
+synthetic observations, not a live workflow-search pass. Compilation and diff
+checks pass; no model/account/HTTP call was made during development.
+
+Runtime SHA-256 remains `8dc3bb5d78c26744717f11e365c008e0ca91193739ee32ff3df83451823cbcf7`.
+Verifier SHA-256: `016eebb0567b7db868cb51e2ca870d7866dc152afb15ee591e00dbc42151248c`.
+Isolation diagnostic SHA-256 remains
+`4f18e7f58a200bbfa2513b4752d94502876a2589914b7385e261697db7a6158c`.
+
+Final full offline verification (`python3 -m unittest discover -s tests -v`)
+passed all 882 tests in 103.062 seconds, with no skips. No live probe was run.

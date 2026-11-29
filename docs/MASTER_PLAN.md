@@ -925,6 +925,20 @@ consent. This is an internal prototype with separate confirmation IO, not a
 CLI/interactive rollout, timed UI integration or live G3 pass. SearXNG and the
 remaining live privacy/activation gates stay open; no model/HTTP test was run.
 
+Bounded workflow-search verifier (2026-11-29), MOCK_VERIFIED:
+`verify.py --run-live --probe-workflow-search MODEL` is prepared for at most one
+work turn and one fixed public Wikipedia lookup. A synthetic private marker is
+present in work context; the verifier independently checks actual launcher bytes
+and untrusted source replies, not the model's account of what happened. Fresh
+exact SEARCH confirmation is observed before collector delegation, with bounded
+raw-FD input and active-binding checks. Missing required isolation-profile files
+or failed tested socket creation stops before account/model access. No native tool permission can be accepted,
+second turns/lookups are blocked, and source results do not generate evidence.
+Seventy-three targeted tests pass. This verifier has not been run live by the
+agent; it always reports g3Passed false and retains owned scratch/native threads
+if created. Model identity, factual quality, all tools, production UI, resume,
+cleanup and full G3 are outside scope. Runtime CLI activation stays off.
+
 ไฟล์: modelmate.py, tests/test_web_policy.py, docs/VERIFICATION.md
 ใช้การออกแบบที่ผ่าน G3: execution context ปิด hosted search,
 search context ได้เฉพาะ approved/public query และไม่มี access ไปข้อมูลส่วนตัว
