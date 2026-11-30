@@ -1029,8 +1029,12 @@ verifier ไม่เติมรหัสหรืออนุมัติใ�
 รวมกับ preview, `/status` ระหว่างรอ และการยืนยันผ่าน UI จึงผ่าน scoped checks
 
 ผล user-run วันที่ 2026-11-30 ผ่าน scoped checks ทั้งสิบข้อแล้ว แต่คำตอบโมเดล
-ยังไม่ได้อ้าง URL แม้ parent ส่ง source packet สำเร็จ จึงยังไม่พิสูจน์การรับ/ใช้ผล
-หรือคุณภาพการอ้างอิง ไม่แทน full G3, ชุด live cancellation ทั้งหมด,
+ยังไม่ได้อ้าง URL การอ่าน metadata ของ turn เดิมยืนยันว่า server เก็บผลค้นหา
+สำเร็จแล้ว แต่ยังไม่พิสูจน์การใช้ผลหรือคุณภาพการอ้างอิง
+prototype UI รุ่นใหม่จะแสดงชื่อ ข้อความตัวอย่าง และ URL จาก packet ที่ controller
+ตรวจแล้วโดยตรง พร้อมป้าย unverified source data ให้ผู้ใช้เปิดตรวจต่อ
+ส่วนการแสดงรายการใหม่นี้มี offline evidence เท่านั้น ไม่รับรองคำกล่าวของโมเดล
+และไม่แทน full G3, ชุด live cancellation ทั้งหมด,
 live SearXNG, arbitrary-context privacy หรือ resume
 ไม่มีการเปิดค้นอัตโนมัติใน runtime CLI จากผล diagnostic นี้
 

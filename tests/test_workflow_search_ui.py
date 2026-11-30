@@ -78,6 +78,7 @@ class SearchUIUnitTests(unittest.TestCase):
         self.shell = runtime.ChatShell(self.output, catalog=CATALOG, role_policy=POLICY,
             workflow=self.controller, workflow_action=self.host)
         self.shell.search_backend = self.c
+        self.c._search_output = self.shell.write
         self.host({'action': 'next', 'task_id': self.controller.task_id})
         deadline = time.monotonic() + 2
         while self.c._search_pending is None and time.monotonic() < deadline:
@@ -106,6 +107,9 @@ class SearchUIUnitTests(unittest.TestCase):
             self.assertTrue(callable(search.call_args.kwargs['cancelled']))
         self.assertIn('Invalid or expired', self.output.getvalue())
         self.assertIsNone(self.c._search_pending)
+        self.assertEqual(self.output.getvalue().count('Search candidates · unverified source data'), 1)
+        self.assertEqual(self.output.getvalue().count(RESULTS[0]['url']), 1)
+        self.assertEqual(self.controller.export_checkpoint()['active_attempt']['checks'], [])
 
     def test_expired_attempt_late_result_is_never_sent_as_success(self):
         import threading
@@ -127,6 +131,7 @@ class SearchUIUnitTests(unittest.TestCase):
             self.c._poll_search()
             self.assertFalse(send.call_args.args[0]['result']['success'])
         self.assertIsNone(self.c._search_running)
+        self.assertNotIn('Search candidates · unverified source data', self.output.getvalue())
 
     def test_competing_request_cancels_active_lookup_without_a_second_launch(self):
         import threading
@@ -177,6 +182,29 @@ class SearchUIUnitTests(unittest.TestCase):
             with patch.object(self.c, 'send') as send:
                 self.c._poll_search()
                 self.assertFalse(send.call_args.args[0]['result']['success'])
+
+    def test_empty_packet_is_displayed_without_claiming_verification(self):
+        self.shell.show_search()
+        with patch('modelmate.run_isolated_search', return_value=[]):
+            self.c._answer_search(self.token, True)
+            self.c._search_running['thread'].join(2)
+            self.c._poll_search()
+        self.assertIn('No source candidates returned.', self.output.getvalue())
+        self.assertIn('unverified source data', self.output.getvalue())
+        self.assertEqual(self.controller.export_checkpoint()['active_attempt']['checks'], [])
+
+    def test_display_failure_never_replays_the_sent_result(self):
+        self.shell.show_search()
+        with patch('modelmate.run_isolated_search', return_value=RESULTS), patch.object(self.c, 'send') as send:
+            self.c._answer_search(self.token, True)
+            self.c._search_running['thread'].join(2)
+            self.c._search_output = unittest.mock.Mock(side_effect=OSError('synthetic closed output'))
+            with self.assertRaises(OSError):
+                self.c._poll_search()
+            self.c._poll_search()
+            self.assertEqual(send.call_count, 1)
+        self.assertIsNone(self.c._search_running)
+        self.assertEqual(self.controller.export_checkpoint()['active_attempt']['checks'], [])
 
     def test_search_and_native_model_tokens_are_not_interchangeable(self):
         self.shell.show_search()
@@ -299,6 +327,8 @@ class SearchUIProcessTests(unittest.TestCase):
         self.send('/exit\n')
         report = self.finish()
         self.assertEqual(report['calls'], 1)
+        self.assertEqual(self.captured.count(b'Search candidates'), 1)
+        self.assertIn(RESULTS[0]['url'].encode(), self.captured)
         self.assertFalse(report['pending'])
         self.assertEqual(report['checks'], [])
         self.assertNotEqual(report['state'], 'DONE')
@@ -322,6 +352,7 @@ class SearchUIProcessTests(unittest.TestCase):
         self.assertEqual(report['calls'], 1)
         self.assertFalse(report['running'])
         self.assertEqual(report['checks'], [])
+        self.assertNotIn(b'Search candidates', self.captured)
         self.assertNotEqual(report['state'], 'DONE')
 
     def test_eof_cancels_an_inflight_lookup(self):

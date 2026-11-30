@@ -1013,6 +1013,25 @@ the privacy/UI observations failed or the broader G3 passed. Next eligible work
 is inspecting dynamic-tool completion/consumption semantics and source-use
 quality; live cancellation/failure, SearXNG and other release dependencies remain.
 
+Retained native source receipt and direct candidate display (2026-11-30):
+a metadata-only read of the user's retained synthetic turn found one dynamic
+modelmate_search item, completed/success true, with stored contentItems containing
+a validated nonempty packet for the fixed Wikipedia host/query. The first result
+URL was absent from the retained assistant text. Installed Codex 0.172.0's freshly
+generated experimental schema supports these receipt fields and the existing
+response shape; no protocol change is justified. Zero model turns, searches,
+resumes, interrupts, approvals or deletions were requested by this inspection.
+This establishes retained server receipt for that turn, not model consumption,
+factual/citation quality or the full G3 boundary.
+
+The internal UI now displays validated candidate titles, excerpts and URLs
+from the controller after the successful send, labeled unverified source data.
+The owning event loop renders them once; cancelled/stale packets are not shown,
+and display failure cannot replay a sent reply. Empty results are explicit.
+This increment is MOCK_VERIFIED, with no new runtime activation or check/grant.
+The new runtime is distinct from the earlier live-tested source. Source-use
+quality, live cancellation/failure and the remaining release gates stay open.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

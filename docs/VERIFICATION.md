@@ -5889,3 +5889,53 @@ this user evidence changed documentation only: git diff --check passed; no live
 probe or full offline suite was rerun. The prior 913-test result remains separate.
 Next eligible work is inspecting dynamic-tool completion/consumption semantics
 and source-use quality without replaying this subscription turn.
+
+
+### P13 retained source receipt diagnosis and controller display (2026-11-30)
+
+Generated the installed Codex 0.172.0 experimental JSON schema without model or
+account access. DynamicToolCallResponse requires success/contentItems as already
+sent by the runtime. DynamicToolCallThreadItem exposes completed/failed status,
+nullable success and stored contentItems. No schema evidence required changing
+the response protocol.
+
+A first restricted-profile metadata attempt returned unverified/ProbeError;
+its stage was not recorded and no cause is inferred. A separately authorized
+metadata-only read used a read-only SessionStore and RecheckRecoveryConnection
+with its RPC allowlist reduced to initialize, account/read,
+account/rateLimits/read and thread/read. Account identity was checked against
+the saved fingerprint before reading only the bound retained synthetic thread.
+The report was limited to statuses/booleans; no native IDs, private marker,
+confirmation token, local retained path, result body or raw trace was emitted.
+No model turn, lookup, resume, interrupt, approval or deletion was requested.
+
+The native completed turn contained exactly one modelmate_search dynamic item:
+status completed, success true, contentItems present and a validated nonempty
+source packet for the fixed host/query. Its first URL did not appear in retained
+assistant text. This is scoped retained server receipt evidence for the prior
+719823b3/d15cce0e live UI result, beyond a successful parent send. It does not
+prove model consumption, byte-for-byte parent/server equality, claim accuracy,
+quality of a briefing, every dynamic-tool path or complete G3. The earlier
+assistant response remains a source-use/citation quality limitation.
+
+The updated internal UI uses a main-thread-only output callback, attached only
+to the configured event-loop search path, to display candidate titles, excerpts
+and URLs after successful validated send. The list is explicitly unverified
+source data. Cancellation/stale-result checks still run before send/display,
+empty results are labeled, and callback failure cannot resend the consumed reply.
+The callback is cleared at UI exit/connection close. Controller checks, grants,
+retry counts and default-off activation are unchanged. Dedicated confirmation
+streams and the one-file runtime contract are preserved.
+
+Targeted search/UI/verifier tests passed 54 tests in 6.973s. Full offline discovery
+passed all 915 tests in 107.011s, with no skips. The existing real-pipe round-trip test now checks one candidate list and its URL; expired/cancelled paths
+check absence of a list. Two new tests cover explicit empty results and an output
+failure after send with no replay or verification grant. Compilation and
+git diff --check passed. No live inference or search was executed by the agent.
+New runtime SHA-256:
+`9af97216c98b620e96f21a258294eacebe2e3c5a16565344f05edda523163f8c`.
+Verifier remains
+`d15cce0ee3e67ebce3db23d9ae35cd18d4552b7b5bb4c0bc38136506e7b55d7c`.
+The new candidate display is MOCK_VERIFIED, not covered by the old runtime's live
+result. Independent source-use quality and the remaining privacy/cancellation,
+SearXNG, resume and release evidence are still required.

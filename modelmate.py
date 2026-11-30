@@ -2969,6 +2969,7 @@ def run_chat(input_stream, output, *, event_stream=None, send=None, catalog=None
                       automatic_workflow=automatic_workflow, finish_references=finish_references)
     if native_workflow and backend._search_config is not None and backend._search_config[2:] == (None, None):
         shell.search_backend = backend
+        backend._search_output = shell.write
     if recheck_commands is not None:
         if not native_workflow or backend.store is None or workflow is None:
             raise ProbeError('Recheck UI requires an attached durable native workflow.')
@@ -3119,6 +3120,7 @@ def run_chat(input_stream, output, *, event_stream=None, send=None, catalog=None
         selector.close()
         if native_workflow:
             backend._search_pending = None
+            backend._search_output = None
             backend._stop_search()
         if shell.recheck is not None:
             try:
@@ -3914,7 +3916,7 @@ class NativeWorkflowConnection(Connection):
         self.experimental_tool_approvals = False
         self._native_tool, self._approval_previews = None, {}
         self._search_config, self._search_seen, self._search_pending = None, set(), None
-        self._search_running = None
+        self._search_running = self._search_output = None
         self._recheck_server = self._recheck_endpoint = self._shared_recheck_operation = None
         self._closed = False
         self.measure_quota = False
@@ -4151,7 +4153,7 @@ class NativeWorkflowConnection(Connection):
     def close(self):
         if self._closed:
             return
-        self._search_pending = None
+        self._search_pending = self._search_output = None
         self._stop_search()
         if self.experimental_tool_approvals and self._native_tool is not None and self.host is not None:
             try:
@@ -4353,6 +4355,12 @@ class NativeWorkflowConnection(Connection):
         if not running['cancel'].is_set() and self._search_current(running['binding']):
             packet = running['packet']
         self._send_search_reply(running['request_id'], packet)
+        if packet is not None and self._search_output is not None:
+            self._search_output('Search candidates · unverified source data · independently check claims and URLs')
+            if not packet['results']:
+                self._search_output('No source candidates returned.')
+            for index, result in enumerate(packet['results'], 1):
+                self._search_output(str(index) + '. ' + result['title'] + '\n   ' + result['excerpt'] + '\n   ' + result['url'])
 
     def _answer_search(self, token, approve):
         pending = self._search_pending
