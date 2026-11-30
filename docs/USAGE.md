@@ -1028,8 +1028,10 @@ verifier ไม่เติมรหัสหรืออนุมัติใ�
 จะคงอยู่ ไม่อ้าง cleanup ค้นหาต้องได้ผลจริงและตรวจ payload/source reply จริง
 รวมกับ preview, `/status` ระหว่างรอ และการยืนยันผ่าน UI จึงผ่าน scoped checks
 
-คำสั่งนี้เพิ่งผ่าน offline tests และยังรอผล user-run live ไม่แทน full G3,
-ชุด live cancellation ทั้งหมด, live SearXNG, arbitrary-context privacy หรือ resume
+ผล user-run วันที่ 2026-11-30 ผ่าน scoped checks ทั้งสิบข้อแล้ว แต่คำตอบโมเดล
+ยังไม่ได้อ้าง URL แม้ parent ส่ง source packet สำเร็จ จึงยังไม่พิสูจน์การรับ/ใช้ผล
+หรือคุณภาพการอ้างอิง ไม่แทน full G3, ชุด live cancellation ทั้งหมด,
+live SearXNG, arbitrary-context privacy หรือ resume
 ไม่มีการเปิดค้นอัตโนมัติใน runtime CLI จากผล diagnostic นี้
 
 ### ค้นเว็บทั่วไปผ่าน SearXNG

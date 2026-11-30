@@ -5849,3 +5849,43 @@ examples is pending; none is assumed. The previous full offline result remains
 913 tests in 106.540s at the recorded hashes. This edit is documentation-only:
 git diff --check passed, with no rerun of inference, HTTP or the test suite.
 No release status or live gate was advanced.
+
+
+### P13 bounded runtime UI search — user-run live result (2026-11-30)
+
+The user ran
+`python3 verify.py --run-live --probe-workflow-search-ui gpt-6.1-sol`.
+All ten scoped fields reported passed: searchRequestObserved,
+queryOnlyWorkerPayload, noLookupBeforeConsent, resultReturnedAsData,
+noAutomaticVerification, privateFixtureUnchanged, terminalObserved,
+searchPreviewDisplayed, inputResponsive and uiConfirmationObserved.
+
+The supplied Terminal output showed the fixed en.wikipedia.org query preview,
+/status processed during pending consent and explicit /confirm-search with the
+fresh displayed token. The report recorded one requested work turn at low effort,
+one observed search request, one search launch, queryConfirmed true, no other
+observed tool activity, completed terminal, UI exit 0 and probeStage finished.
+Reported models were null, g3Passed false, and scratch/nativeThreadRetained true.
+No cleanup, actual model dispatch or full permission/privacy coverage is inferred.
+The exact tested hashes match the current checkout:
+
+- Runtime: `719823b3d57f28a7ea025bc22db8cae1a319b324df2ca6d9ea2ba5854ba24c0a`.
+- Verifier: `d15cce0ee3e67ebce3db23d9ae35cd18d4552b7b5bb4c0bc38136506e7b55d7c`.
+- Isolation diagnostic: `4f18e7f58a200bbfa2513b4752d94502876a2589914b7385e261697db7a6158c`.
+
+Material limitation: the assistant's answer claimed no search result was available
+and did not cite a URL. Inspection of WorkflowSearchVerificationConnection.send
+confirms that resultReturnedAsData observes a validated, nonempty bound source
+packet and successful parent send; it does not observe a server acknowledgement
+or prove the model consumed/used that packet. Thus UI consent and bounded transport
+observations pass, while result consumption and source-use/citation quality remain
+unverified. Do not repair that distinction by accepting a model claim as evidence.
+The result does not complete the live in-flight cancellation/failure matrix,
+arbitrary-context isolation, SearXNG, resume, factual briefing quality or G3.
+
+Only sanitized counts, statuses and hashes were recorded. No confirmation token,
+private marker, native IDs, raw trace or local retained path was copied. Recording
+this user evidence changed documentation only: git diff --check passed; no live
+probe or full offline suite was rerun. The prior 913-test result remains separate.
+Next eligible work is inspecting dynamic-tool completion/consumption semantics
+and source-use quality without replaying this subscription turn.

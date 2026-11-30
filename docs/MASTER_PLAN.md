@@ -215,7 +215,7 @@ Session grant ที่ขยายสิทธิ์ต้องชัดเจ
 | P10 | Workflow / checks / correction limit | P07, P09 | IN_PROGRESS: explicit-plan command-check happy path user LIVE_VERIFIED; broader permission/recovery gates pending | จำเป็น |
 | P11 | Local session persistence | P02 | MOCK_VERIFIED: storage API และ manual live checkpoints | ตรวจ data loss/privacy |
 | P12 | Resume / cancel / delete | P10, P11 | IN_PROGRESS: manual resume and synthetic tool recheck happy paths scoped LIVE_VERIFIED; native workflow cancellation scoped LIVE_VERIFIED; synthetic two-root scoped cleanup LIVE_VERIFIED | จำเป็น |
-| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; SearXNG and event-loop consent/cancellation MOCK_VERIFIED; live UI verifier prepared; broader G3 open; hosted search remains disabled | จำเป็น |
+| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; UI preview/status/consent scoped LIVE_VERIFIED; cancellation and SearXNG MOCK_VERIFIED; source-use quality and broader G3 open; hosted search remains disabled | จำเป็น |
 | P14 | Metrics และรายงาน | P10, P11 | IN_PROGRESS: local session elapsed/attempts/requested selections MOCK_VERIFIED; usage/backend telemetry unknown | ไม่จำเป็นถ้าไม่แตะ policy |
 | P15 | ติดตั้งและเอกสารผู้ใช้ | P08, P12, P14 | IN_PROGRESS: standalone install/help/preview/alias MOCK_VERIFIED; full release guide follows remaining gates | ตรวจคำกล่าวอ้าง |
 | P16 | End-to-end / evaluation / release | P01–P15 | IN_PROGRESS: scoped evaluation pilots and requirement coverage audit; release dependencies/gates remain open | จำเป็น |
@@ -995,6 +995,23 @@ and lookup output. No live inference or HTTP was executed. Scratch/native thread
 remain retained. Next eligible evidence is the user's bounded live UI run; this
 diagnostic does not complete the full live cancellation matrix, SearXNG or resume,
 and does not enable default/CLI automatic search.
+
+Bounded event-loop UI user-run result (2026-11-30), scoped LIVE_VERIFIED:
+at runtime 719823b3, verifier d15cce0e and isolation diagnostic 4f18e7f5, all ten
+checks passed. The user observed the exact query preview, entered /status while
+consent was pending and explicitly confirmed the displayed token. One requested
+work turn, one request/lookup, completed terminal and UI exit 0 were reported;
+no other tool activity or automatic verification was observed, and the synthetic
+fixture was unchanged. Reported models remain null, scratch/native thread remain
+retained and g3Passed is false. No probe was rerun by the agent.
+
+The assistant answer claimed no result was available and supplied no URL despite
+the parent's validated successful source-packet send. resultReturnedAsData proves
+the bounded parent send, not server acknowledgement, model consumption, citation
+quality or a source-backed briefing. Those are unresolved, not a reason to mark
+the privacy/UI observations failed or the broader G3 passed. Next eligible work
+is inspecting dynamic-tool completion/consumption semantics and source-use
+quality; live cancellation/failure, SearXNG and other release dependencies remain.
 
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
