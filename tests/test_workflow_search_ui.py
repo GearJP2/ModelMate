@@ -58,6 +58,8 @@ def lookup(*args, **kwargs):
   deadline=time.monotonic()+5
   while not kwargs['cancelled']() and not Path(sys.argv[1],'lookup.release').exists() and time.monotonic()<deadline:
    time.sleep(.01)
+ if mode=='lookup-failure':
+  raise runtime.ProbeError('Synthetic transport failure')
  return RESULTS
 runtime.run_isolated_search=lookup
 try:
@@ -354,6 +356,30 @@ class SearchUIProcessTests(unittest.TestCase):
         self.assertEqual(report['checks'], [])
         self.assertNotIn(b'Search candidates', self.captured)
         self.assertNotEqual(report['state'], 'DONE')
+
+    def test_lookup_failure_keeps_ui_responsive_without_replay_or_verification(self):
+        self.lookup_started('lookup-failure')
+        token = re.search(rb'/confirm-search ([0-9a-f]{32})', self.captured).group(1).decode()
+        position = len(self.captured)
+        self.send('/status\n')
+        self.until('เวลาในแชต'.encode(), position)
+        (self.root / 'lookup.release').touch()
+        self.until('สถานะ: CHECKING'.encode())
+        self.send('/confirm-search ' + token + '\n')
+        self.until(b'Invalid or expired search confirmation token.')
+        self.send('/exit\n')
+        report = self.finish()
+        self.assertEqual(report['calls'], 1)
+        self.assertEqual(report['state'], 'PAUSED')  # Explicit /exit pauses the checked-but-unverified step.
+        self.assertFalse(report['pending'])
+        self.assertFalse(report['running'])
+        self.assertEqual(report['checks'], [])
+        self.assertNotIn(b'Search candidates', self.captured)
+        self.assertNotIn(b'Synthetic transport failure', self.captured)
+        replies = [json.loads(line)['result'] for line in (self.root / 'trace').read_text().splitlines()
+                   if 'result' in json.loads(line)]
+        self.assertEqual(len(replies), 1)
+        self.assertFalse(replies[0]['success'])
 
     def test_eof_cancels_an_inflight_lookup(self):
         self.lookup_started()

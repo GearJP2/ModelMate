@@ -31,10 +31,10 @@ class SearchTLSLifecycleTests(unittest.TestCase):
                 return
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.load_cert_chain(certificate, key)
-            for mode in ('success', 'cancel', 'disconnect', 'malformed', 'timeout', 'http_error', 'truncated'):
+            for mode in ('success', 'cancel', 'disconnect', 'malformed', 'timeout', 'http_error', 'truncated', 'trickle'):
                 with self.subTest(mode=mode):
                     received, release, cancelled = threading.Event(), threading.Event(), threading.Event()
-                    requests, outcomes, processes, workdirs = [], [], [], []
+                    requests, outcomes, processes, workdirs, chunks = [], [], [], [], []
                     class Peer(BaseHTTPRequestHandler):
                         def log_message(self, *args):
                             pass
@@ -50,8 +50,18 @@ class SearchTLSLifecycleTests(unittest.TestCase):
                                     if mode == 'success' else b'not-json')
                             try:
                                 self.send_response(503 if mode == 'http_error' else 200)
-                                self.send_header('Content-Length', str(len(body) + (100 if mode == 'truncated' else 0)))
+                                self.send_header('Content-Length', str(100000 if mode == 'trickle'
+                                    else len(body) + (100 if mode == 'truncated' else 0)))
                                 self.end_headers()
+                                if mode == 'trickle':
+                                    # Keep each read alive without completing the response body.
+                                    for _ in range(80):
+                                        if cancelled.wait(.25):
+                                            break
+                                        self.wfile.write(b' ')
+                                        self.wfile.flush()
+                                        chunks.append(time.monotonic())
+                                    return
                                 self.wfile.write(body)
                             except (OSError, ssl.SSLError):
                                 pass
@@ -75,6 +85,7 @@ class SearchTLSLifecycleTests(unittest.TestCase):
                     worker = threading.Thread(target=lookup, daemon=True)
                     try:
                         with patch('modelmate.subprocess.Popen', side_effect=launch):
+                            started = time.monotonic()
                             worker.start()
                             self.assertTrue(received.wait(5), repr(outcomes))
                             self.assertTrue(worker.is_alive())
@@ -91,7 +102,7 @@ class SearchTLSLifecycleTests(unittest.TestCase):
                                 self.assertFalse(release.is_set())
                             else:
                                 release.set()
-                                worker.join(5)
+                                worker.join(15 if mode == 'trickle' else 5)
                             self.assertFalse(worker.is_alive())
                         self.assertEqual(requests, [('/search', {'q': ['public query'], 'format': ['json']})])
                         self.assertEqual(len(processes), 1)
@@ -104,6 +115,11 @@ class SearchTLSLifecycleTests(unittest.TestCase):
                             self.assertIsInstance(outcomes[0], runtime.ProbeError)
                             if mode == 'cancel':
                                 self.assertIn('unknown', str(outcomes[0]))
+                            elif mode == 'trickle':
+                                self.assertEqual(str(outcomes[0]), 'Isolated search timed out; no retry was attempted.')
+                                self.assertFalse(cancelled.is_set())
+                                self.assertGreater(chunks[-1] - chunks[0], 8)
+                                self.assertLess(time.monotonic() - started, 15)
                     finally:
                         cancelled.set()
                         release.set()

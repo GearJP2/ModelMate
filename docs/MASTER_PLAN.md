@@ -1224,6 +1224,28 @@ Validation after these test-only changes: the related
 61 tests in 15.930 seconds; `git diff --check` passed. The full 954-test result
 above predates this extension and was not rerun; no live inference was used.
 
+2026-12-02 parent deadline and UI failure coverage (P13, MOCK_VERIFIED):
+the synthetic TLS peer now sends an incomplete body every 250 ms, keeping
+individual reads alive beyond eight seconds. The unchanged twelve-second parent
+deadline still stops/reaps the worker and removes its launcher directory with
+the specific parent timeout error, exactly one POST/launch and no cancellation
+signal. The related search suite passed 61 tests in 27.683 seconds, including
+all eight TLS lifecycle subcases. This is real local transport with synthetic
+content, not real SearXNG/native live failure evidence.
+The real-pipe Terminal regression separately uses a fake native server and
+synthetic failing collector: /status remains responsive while waiting, failure
+returns no source candidates, the consumed nonce cannot launch again, and
+CHECKING retains empty verification evidence. These two test layers do not
+claim a combined live native/UI/HTTP failure run. Runtime is unchanged; G3 and
+automatic search remain gated.
+Validation: Terminal UI tests passed 26 tests in 2.423 seconds; the related
+`test_workflow_search*.py` suite passed 68 tests in 11.252 seconds, including
+the shared fixture's verifier callers. Explicit /exit transitions CHECKING to
+PAUSED, without granting verification. `git diff --check` passed. No runtime
+change, full-suite rerun, model turn or external lookup was needed for this
+test-only extension. Next eligible work is combined UI/isolated-HTTP lifecycle
+evidence and the outstanding private-context/source-quality/live gates.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that
