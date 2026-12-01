@@ -215,7 +215,7 @@ Session grant ที่ขยายสิทธิ์ต้องชัดเจ
 | P10 | Workflow / checks / correction limit | P07, P09 | IN_PROGRESS: explicit-plan command-check happy path user LIVE_VERIFIED; broader permission/recovery gates pending | จำเป็น |
 | P11 | Local session persistence | P02 | MOCK_VERIFIED: storage API และ manual live checkpoints | ตรวจ data loss/privacy |
 | P12 | Resume / cancel / delete | P10, P11 | IN_PROGRESS: manual resume and synthetic tool recheck happy paths scoped LIVE_VERIFIED; native workflow cancellation scoped LIVE_VERIFIED; synthetic two-root scoped cleanup LIVE_VERIFIED | จำเป็น |
-| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; UI preview/status/consent scoped LIVE_VERIFIED; isolated local SearXNG and SearXNG workflow UI scoped LIVE_VERIFIED; cancellation MOCK_VERIFIED; source-use quality and broader G3 open; hosted search remains disabled | จำเป็น |
+| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; UI preview/status/consent scoped LIVE_VERIFIED; isolated local SearXNG and SearXNG workflow UI scoped LIVE_VERIFIED; pre-consent decline scoped LIVE_VERIFIED; cancellation MOCK_VERIFIED; source-use quality and broader G3 open; hosted search remains disabled | จำเป็น |
 | P14 | Metrics และรายงาน | P10, P11 | IN_PROGRESS: local session elapsed/attempts/requested selections MOCK_VERIFIED; usage/backend telemetry unknown | ไม่จำเป็นถ้าไม่แตะ policy |
 | P15 | ติดตั้งและเอกสารผู้ใช้ | P08, P12, P14 | IN_PROGRESS: standalone install/help/preview/alias MOCK_VERIFIED; full release guide follows remaining gates | ตรวจคำกล่าวอ้าง |
 | P16 | End-to-end / evaluation / release | P01–P15 | IN_PROGRESS: scoped evaluation pilots and requirement coverage audit; release dependencies/gates remain open | จำเป็น |
@@ -1158,6 +1158,20 @@ Manual and workflow pipe regressions cover recovery, zero lookup/grant from bad
 confirmation, safe EOF and fatal malformed controller events. The new runtime
 needs its own bounded live decline verification; earlier live hashes are not
 transferred and no live inference was rerun to produce this fix.
+
+Pre-consent decline user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime c2c9e970, verifier 15699fb3 and diagnostic d2322b8c, all ten negative
+checks passed for SearXNG with the recorded explicit local CA. One work turn and
+one search request were observed; searchLaunches and blockedLookupAttempts are
+both zero, queryConfirmed false, UI exit 0 and native terminal completed.
+The user entered /status, then the exact /decline-search token. The controller
+sent failure rather than source data; consent was retired, the fixture unchanged,
+and the workflow stayed CHECKING with independent verification pending. Actual
+model metadata is still null, scratch/native thread retained and g3Passed false.
+This run used valid input and does not independently prove malformed-UTF-8
+recovery, arbitrary tools/origins, in-flight HTTP cancellation or the full G3 matrix.
+The earlier failed attempt remains recorded. Next eligible live case is explicit
+pre-consent /cancel; no model/search was replayed to record this result.
 
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;

@@ -131,5 +131,8 @@ failure reply and completed terminal; cancel needs native interrupted. No pendin
 consent remains at exit; the verifier does not replay the nonce to prove this.
 EOF/wrong action/timeout cannot stand in for the requested explicit choice.
 Scratch/native thread remain retained, actual model metadata may be unknown,
-and g3Passed remains false. The negative cases are prepared with offline evidence
-only; in-flight HTTP cancellation and broader failure/lifecycle gates remain open.
+and g3Passed remains false. On 2026-12-01 the user-run decline case passed all ten
+negative checks at runtime c2c9e970/verifier 15699fb3: one work turn, one proposal,
+zero launches/blocked attempts, queryConfirmed false and completed terminal.
+The explicit cancel case still awaits live evidence. In-flight HTTP cancellation
+and broader failure/lifecycle gates remain open.

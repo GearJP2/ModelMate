@@ -1071,7 +1071,8 @@ EOF, token เก่า, การทำคนละเคส หรือไม
 หากปฏิเสธ/หยุดก่อน `/status` ระบบยังหยุดให้ แต่รายงาน UI evidence เป็น unverified
 รายงาน negative ใช้สิบ checks ของการไม่ค้นและการหยุด ไม่ใช้ชุด checks ของการค้นสำเร็จ
 `queryConfirmed: false` และ `searchLaunches: 0` เป็นผลที่คาดไว้สำหรับเคสนี้
-ยังรอผล user-run; ไม่แทนการยกเลิก HTTP ที่ส่งไปแล้ว หรือ G3 ทั้งหมด
+เคส decline ผ่าน user-run สิบ negative checks แล้วเมื่อ 2026-12-01 โดยไม่มี lookup
+เคส cancel ยังรอผล live; ไม่แทนการยกเลิก HTTP ที่ส่งไปแล้ว หรือ G3 ทั้งหมด
 
 หากรายงานเป็น `uiExitCode: 1` และ checks ยัง unverified ให้เก็บบรรทัด
 `Terminal หยุด [...]` เดิมไว้เพื่อวิเคราะห์ ไม่ต้องรันซ้ำเพื่อให้ได้สีเขียว

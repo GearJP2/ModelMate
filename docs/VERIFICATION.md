@@ -6281,3 +6281,39 @@ evidence is a fresh explicitly user-run bounded decline probe on this runtime.
 Pre-consent cancellation, in-flight cancellation/failure paths, general source
 quality and the remaining G3/release gates stay open. No live retry was performed
 by the agent to make tests pass.
+
+
+### P13 pre-consent SearXNG decline — user-run live result (2026-12-01)
+
+The user supplied a fresh --search-decision decline run with all ten negative
+fields passed: searchRequestObserved, searchPreviewDisplayed, inputResponsive,
+negativeChoiceObserved, noLookupLaunched, noSourceReply, consentRetired,
+noAutomaticVerification, privateFixtureUnchanged and terminalObserved.
+The exact runtime/verifier/diagnostic hashes match the current checkout:
+
+- Runtime: `c2c9e9706c3da62a82d26d07bfc2fecd8bfa4aed7531dfb34b8d5e04a50dacc8`.
+- Verifier: `15699fb3011bb65da3516011d5405c2258f7e8ab906f007ffa000a13dfa42086`.
+- Diagnostic: `d2322b8c47f9a1f31a49adce7e363e07dc4445f2a537ca891bfd5c7e03499f74`.
+- Explicit CA PEM: `c5b9843c09fc4e771aba8b9b341c323e32e4e3a65adb2be5ddbe1d62e91cf2ae`.
+
+The transcript shows /status after the exact source/host/query/CA preview, followed
+by the matching /decline-search token. The failed tool reply was sent; no source
+candidates or URL were returned, and the assistant stopped without claiming
+verification. One low-effort model turn was requested, one search request observed,
+searchLaunches 0, blockedLookupAttempts 0, queryConfirmed false, no other tool
+activity observed, native terminal completed, UI exit 0 and probeStage finished.
+The controller stayed CHECKING with the manual check pending. Actual model
+metadata remains null; scratch/nativeThreadRetained true and g3Passed false.
+No cleanup or broader native tool/network absence is inferred from these counters.
+
+This establishes scoped pre-consent decline behavior on the specified runtime and
+trust profile. Valid input in this run does not independently prove recovery from
+malformed UTF-8; that change retains its offline regression evidence. The prior
+failed run is not erased or converted into a pass. No in-flight HTTP cancellation,
+explicit /cancel outcome, arbitrary private-context isolation, source accuracy,
+resume or full G3 pass is claimed. Next eligible live case is pre-consent /cancel.
+
+Only sanitized statuses, hashes and counts were recorded; marker, nonce, native
+IDs, raw transcript and temporary retained path were excluded. No model/search
+was replayed by the agent. Documentation-only edits pass git diff --check; the
+prior 953-test offline result was not rerun.

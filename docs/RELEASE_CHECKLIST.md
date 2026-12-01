@@ -8,7 +8,7 @@ for the particular path, client version and platform being shipped. See
 | --- | --- | --- |
 | G1 account and dispatch | Live metadata-only catalog preview, requested-model paths, context recall and scoped resume | Reported dispatch telemetry is incomplete. |
 | G2 permissions and lifecycle | Scoped live native workflow denial, interruption, metadata inspection, recheck recovery, scoped deletion and attached runtime-owned STOP after recheck client loss. On 2026-11-28 the current bounded command and patch verifiers each passed all seven accept/deny checks, including durable decisions and single-use confirmation. | Broader live cancellation/failure paths, server/process-loss recovery and interactive CLI timing remain. The bounded command/patch results do not complete G2. |
-| G3 private search | Isolated Wikipedia and 23 synthetic boundary/lifecycle checks passed at recorded hashes. Bounded Wikipedia workflow/UI passes remain scoped. On 2026-12-01 the local explicit-CA SearXNG isolated lookup and all ten SearXNG workflow UI checks passed; candidate display and citation of the first URL were observed. | Live negative/cancellation/failure matrix, arbitrary private-context isolation, claim/source accuracy, resume and full G3 remain open. Earlier Wikipedia citation failure remains historical; the successful SearXNG citation is not factual verification. Actual dispatch stays unreported. Hosted search and default automatic activation remain disabled. |
+| G3 private search | Isolated Wikipedia and 23 synthetic boundary/lifecycle checks passed at recorded hashes. Bounded Wikipedia workflow/UI passes remain scoped. On 2026-12-01 the local explicit-CA SearXNG isolated lookup and all ten SearXNG workflow UI checks passed; candidate display and citation of the first URL were observed. Pre-consent decline also passed all ten negative checks with zero lookups. | Live cancellation/failure matrix, arbitrary private-context isolation, claim/source accuracy, resume and full G3 remain open. Earlier Wikipedia citation failure remains historical; the successful SearXNG citation is not factual verification. Actual dispatch stays unreported. Hosted search and default automatic activation remain disabled. |
 | G4 quota and billing | Offline admission and explicit recovery from exhausted or unknown quota. Live telemetry with observed account windows | Live exhausted/unknown admission paths and version-specific billing guarantees. |
 | G5 evaluation | Scored C1, C3, A1 and the two-step economy pilot. Three checkpoint display pairs graded with original and format-repaired outcomes. C2 CLI authoring, C4 parser-refactor, C5 JSON-migration, C6 concurrent-writer, C7 cleanup-review, C8 two-phase clarification, A2 project-planning and A3 installation-documentation fixtures/checkers are prepared with offline evidence only. | Run the prepared pairs with independent review, expand real/held-out task coverage and establish a defensible quota signal before estimating savings or enabling the trial rule by default. |
 | R13 installation | Standalone runtime on WSL2 with Python 3.11 and 3.12, including installation into a path containing spaces | Independent clean installation on a second environment and release packaging after required gates pass. |
@@ -532,3 +532,19 @@ Manual and workflow pipe regressions cover recovery, zero lookup/grant from bad
 confirmation, safe EOF and fatal malformed controller events. The new runtime
 needs its own bounded live decline verification; earlier live hashes are not
 transferred and no live inference was rerun to produce this fix.
+
+## User-run pre-consent decline — 2026-12-01
+
+Pre-consent decline user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime c2c9e970, verifier 15699fb3 and diagnostic d2322b8c, all ten negative
+checks passed for SearXNG with the recorded explicit local CA. One work turn and
+one search request were observed; searchLaunches and blockedLookupAttempts are
+both zero, queryConfirmed false, UI exit 0 and native terminal completed.
+The user entered /status, then the exact /decline-search token. The controller
+sent failure rather than source data; consent was retired, the fixture unchanged,
+and the workflow stayed CHECKING with independent verification pending. Actual
+model metadata is still null, scratch/native thread retained and g3Passed false.
+This run used valid input and does not independently prove malformed-UTF-8
+recovery, arbitrary tools/origins, in-flight HTTP cancellation or the full G3 matrix.
+The earlier failed attempt remains recorded. Next eligible live case is explicit
+pre-consent /cancel; no model/search was replayed to record this result.
