@@ -1286,6 +1286,20 @@ source-verification requirements against the recorded evidence, then requesting
 only the specific live evidence still missing; this exit matrix is not a reason
 to enable automatic search or claim G3 completion.
 
+2026-12-02 G3 requirement audit: RELEASE_CHECKLIST.md now maps DESIGN section 9
+to inspected code, scoped live results and local synthetic tests. The current
+runtime's default isolation diagnostic was rerun: all 23 checks true,
+capability_verified, synthetic_local_probe_only, g3Passed false, at runtime
+c2c9e970 and diagnostic d2322b8c. No external lookup/model call occurred.
+The audit corrects stale wording that treated all live SearXNG evidence as
+missing, without transferring historical results to current hashes. Remaining
+gaps are native tool/channel enforcement and real-service lifecycle evidence,
+public automatic-query admission, configured search resume, independent claim/
+source quality and the supported-profile limits. Exact user consent remains
+mandatory in the prototype. More positive lookup repetitions cannot close these
+gaps; next eligible implementation/evidence must address a named boundary in
+that audit, with G3/A4/default activation still gated.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that
