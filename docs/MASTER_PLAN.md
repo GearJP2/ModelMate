@@ -1246,6 +1246,27 @@ change, full-suite rerun, model turn or external lookup was needed for this
 test-only extension. Next eligible work is combined UI/isolated-HTTP lifecycle
 evidence and the outstanding private-context/source-quality/live gates.
 
+2026-12-02 combined Terminal/isolated-HTTPS cancellation (P13, MOCK_VERIFIED):
+`test_cancel_during_actual_isolated_tls_request` uses the real run_chat pipes,
+native workflow bridge, isolated worker and verified HTTPS loopback transport in
+one run. The App Server/catalog/quota/turn events remain synthetic; no model or
+external search is called. No HTTP is observed before exact consent. After the
+peer receives the complete POST, /status responds while the reply is withheld;
+/cancel and /exit finish without releasing a response. Exactly one public-query
+POST and worker launch occur; the worker is reaped, its owned directory removed,
+consent retired, verification empty and no candidates displayed. The existing
+TLS certificate generator is shared, with ephemeral key storage and no global
+trust changes. The targeted UI suite passed 27 tests in 3.019 seconds.
+This closes the previously separate synthetic UI/transport evidence gap for
+explicit cancellation, not real native-service cancellation, in-flight EOF,
+disconnect, source accuracy or full G3. Runtime and automatic-search gates are
+unchanged. Next eligible work is the remaining combined lifecycle exits and
+the independently required live/private-context/source-quality evidence.
+Validation after sharing the fixture: full
+`python3 -m unittest discover -s tests -v` passed 956 tests in 154.487 seconds
+on the supported local profile; `git diff --check` passed. Runtime SHA-256
+remains c2c9e9706c3da62a82d26d07bfc2fecd8bfa4aed7531dfb34b8d5e04a50dacc8.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

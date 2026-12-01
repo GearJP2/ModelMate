@@ -13,24 +13,28 @@ from urllib.parse import parse_qs
 import modelmate as runtime
 
 
+def loopback_tls(root):
+    certificate, key = root / 'ca.pem', root / 'key.pem'
+    subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
+        '-keyout', str(key), '-out', str(certificate), '-days', '1',
+        '-subj', '/CN=synthetic loopback test',
+        '-addext', 'subjectAltName=IP:127.0.0.1',
+        '-addext', 'basicConstraints=critical,CA:TRUE'],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(certificate, key)
+    return context, certificate.read_bytes()
+
+
 class SearchTLSLifecycleTests(unittest.TestCase):
     def test_actual_tls_success_cancellation_and_peer_failure_without_retry(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            certificate, key = root / 'ca.pem', root / 'key.pem'
-            subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
-                '-keyout', str(key), '-out', str(certificate), '-days', '1',
-                '-subj', '/CN=synthetic loopback test',
-                '-addext', 'subjectAltName=IP:127.0.0.1',
-                '-addext', 'basicConstraints=critical,CA:TRUE'],
-                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
-            ca = certificate.read_bytes()
+            context, ca = loopback_tls(root)
             if not Path('/usr/bin/bwrap').is_file() or any(not Path(p).exists() for p, _ in runtime.SEARCH_MOUNTS):
                 with self.assertRaises(runtime.ProbeError):
                     runtime.run_isolated_search('public query', '127.0.0.1:8443', 'SearXNG', ca_certificate=ca)
                 return
-            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            context.load_cert_chain(certificate, key)
             for mode in ('success', 'cancel', 'disconnect', 'malformed', 'timeout', 'http_error', 'truncated', 'trickle'):
                 with self.subTest(mode=mode):
                     received, release, cancelled = threading.Event(), threading.Event(), threading.Event()

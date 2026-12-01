@@ -1,5 +1,6 @@
-"""Search consent stays in the owning Terminal loop; fake App Server and transport only."""
+"""Search consent in the Terminal loop; fake App Server, synthetic/local TLS peers."""
 import io
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -16,6 +18,7 @@ from unittest.mock import patch
 import modelmate as runtime
 from test_routing import CATALOG, PLAN, POLICY, QUOTA
 from test_workflow_search import SERVER, RESULTS
+from test_search_tls_lifecycle import loopback_tls
 
 
 def open_backend(root, mode='normal', *, search=None, plan=None):
@@ -272,6 +275,77 @@ class SearchUIUnitTests(unittest.TestCase):
 
 
 class SearchUIProcessTests(unittest.TestCase):
+    def test_cancel_during_actual_isolated_tls_request(self):
+        with tempfile.TemporaryDirectory() as directory:
+            context, ca = loopback_tls(Path(directory))
+            if not Path('/usr/bin/bwrap').is_file() or any(not Path(p).exists() for p, _ in runtime.SEARCH_MOUNTS):
+                with self.assertRaises(runtime.ProbeError):
+                    runtime.run_isolated_search('public query', '127.0.0.1:8443', 'SearXNG', ca_certificate=ca)
+                return
+            received, release = threading.Event(), threading.Event()
+            requests = []
+            class Peer(BaseHTTPRequestHandler):
+                def log_message(self, *args):
+                    pass
+
+                def do_POST(self):
+                    requests.append((self.path, self.rfile.read(int(self.headers['Content-Length']))))
+                    received.set()
+                    release.wait(10)
+                    self.close_connection = True
+            server = HTTPServer(('127.0.0.1', 0), Peer)
+            server.socket = context.wrap_socket(server.socket, server_side=True)
+            serving = threading.Thread(target=server.serve_forever, daemon=True)
+            serving.start()
+            setup = DRIVER[:DRIVER.index('calls=[]')].replace(
+                'open_backend(Path(sys.argv[1]),server_mode)',
+                'open_backend(Path(sys.argv[1]),server_mode,search=' + repr({
+                    'host': '127.0.0.1:' + str(server.server_port), 'source': 'SearXNG', 'ca_certificate': ca}) + ')')
+            driver = setup + r'''
+calls=[]
+processes=[]
+original_popen=runtime.subprocess.Popen
+def observed_popen(*args, **kwargs):
+ process=original_popen(*args, **kwargs)
+ processes.append((process,Path(kwargs['cwd'])))
+ return process
+runtime.subprocess.Popen=observed_popen
+original_search=runtime.run_isolated_search
+def lookup(*args, **kwargs):
+ calls.append(args)
+ try: return original_search(*args, **kwargs)
+ finally:
+  Path(sys.argv[1],'worker.done').write_text(json.dumps([
+   {'reaped':p.poll() is not None,'removed':not cwd.exists()} for p,cwd in processes]))
+runtime.run_isolated_search=lookup
+''' + DRIVER[DRIVER.index('try:\n code='):]
+            try:
+                token = self.start(driver=driver)
+                self.assertFalse(received.is_set())
+                self.send('/confirm-search ' + token + '\n')
+                self.until(b'Search started')
+                self.assertTrue(received.wait(4))
+                position = len(self.captured)
+                self.send('/status\n')
+                self.until('เวลาในแชต'.encode(), position)
+                self.send('/cancel\n/exit\n')
+                report = self.finish()
+                self.assertEqual(report['calls'], 1)
+                self.assertFalse(report['pending'])
+                self.assertFalse(report['running'])
+                self.assertEqual(report['checks'], [])
+                self.assertNotEqual(report['state'], 'DONE')
+                self.assertNotIn(b'Search candidates', self.captured)
+                self.assertEqual(requests, [('/search', b'q=minimum+public+query&format=json')])
+                self.assertEqual(json.loads((self.root / 'worker.done').read_text()),
+                    [{'reaped': True, 'removed': True}])
+                self.assertFalse(release.is_set())
+            finally:
+                release.set()
+                server.shutdown()
+                server.server_close()
+                serving.join(3)
+
     def start(self, mode='normal', *, driver=DRIVER):
         directory = tempfile.TemporaryDirectory(); self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
