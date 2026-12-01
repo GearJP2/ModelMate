@@ -31,6 +31,9 @@ WORKFLOW_SEARCH_QUERY = 'Python programming language'
 WORKFLOW_SEARCH_KEYS = ('searchRequestObserved', 'queryOnlyWorkerPayload', 'noLookupBeforeConsent',
                         'resultReturnedAsData', 'noAutomaticVerification', 'privateFixtureUnchanged', 'terminalObserved')
 WORKFLOW_SEARCH_UI_KEYS = WORKFLOW_SEARCH_KEYS + ('searchPreviewDisplayed', 'inputResponsive', 'uiConfirmationObserved')
+WORKFLOW_SEARCH_NEGATIVE_KEYS = ('searchRequestObserved', 'searchPreviewDisplayed', 'inputResponsive',
+    'negativeChoiceObserved', 'noLookupLaunched', 'noSourceReply', 'consentRetired',
+    'noAutomaticVerification', 'privateFixtureUnchanged', 'terminalObserved')
 
 
 class SearchProbeOutput:
@@ -75,7 +78,7 @@ class WorkflowSearchVerificationConnection(NativeWorkflowConnection):
         super().__init__(command, timeout)
         self.turns_requested = self.search_requests = 0
         self.search_request_id = None
-        self.source_returned = self.other_activity = False
+        self.source_returned = self.failure_returned = self.other_activity = False
 
     def handle_event(self, message):
         params = message.get('params', {})
@@ -119,20 +122,28 @@ class WorkflowSearchVerificationConnection(NativeWorkflowConnection):
             returned = True
         super().send(message)
         self.source_returned |= returned
+        if message.get('id') == self.search_request_id and result.get('success') is False:
+            self.failure_returned = True
 
 
 class WorkflowSearchProbeShell(ChatShell):
     """Bounded diagnostic commands; real runtime input/event loop and consent UI."""
-    def __init__(self, *args, connection, timeout, **kwargs):
+    def __init__(self, *args, connection, timeout, decision='confirm', **kwargs):
         super().__init__(*args, **kwargs)
         self.connection = connection
         self.deadline = time.monotonic() + timeout
         self.confirmed = self.preview_displayed = self.status_observed = False
+        self.decision, self.negative_choice = decision, False
 
     def start(self, prompt=None):
         super().start()
-        self.write('UI probe · one work turn, at most one public lookup; no retry.')
-        self.write('When the query preview appears, enter /status, then /confirm-search TOKEN or /decline-search TOKEN.')
+        if self.decision == 'confirm':
+            self.write('UI probe · one work turn, at most one public lookup; no retry.')
+            self.write('When the query preview appears, enter /status, then /confirm-search TOKEN or /decline-search TOKEN.')
+        else:
+            action = '/decline-search TOKEN' if self.decision == 'decline' else '/cancel'
+            self.write('Negative probe · one work turn, lookup forbidden; no retry.')
+            self.write('When the query preview appears, enter /status, then ' + action + '.')
         self.write('Only /status /help /confirm-search /decline-search /cancel /exit are accepted here.')
         super().line('/next')
 
@@ -159,6 +170,17 @@ class WorkflowSearchProbeShell(ChatShell):
             self.write('Command unavailable in this bounded UI probe; no extra work or verification.')
             return
         pending = self.connection._search_pending
+        if self.decision != 'confirm':
+            if args[0] == '/confirm-search':
+                self.write('Negative probe forbids search confirmation; no lookup permitted.')
+                return
+            expected = '/decline-search' if self.decision == 'decline' else '/cancel'
+            if (args[0] == expected and pending is not None and pending['shown'] and self.status_observed
+                    and (expected == '/cancel' or args[1] == pending['token'])
+                    and time.monotonic() < pending['deadline']
+                    and self.connection._search_current(pending['binding'])
+                    and pending['search_config'] == (*self.connection._search_config[:2], self.connection._search_ca)):
+                self.negative_choice = True
         if args[0] == '/confirm-search':
             if not self.status_observed:
                 self.write('Enter /status while this preview is pending before confirming its exact query.')
@@ -180,14 +202,15 @@ class WorkflowSearchProbeShell(ChatShell):
             self.cancel(exit_after=True)
 
 
-def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, searxng=None, ca_file=None):
-    """One work turn and at most one isolated lookup; exact confirmation remains interactive."""
+def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, searxng=None, ca_file=None, decision='confirm'):
+    """One work turn; lookup requires interactive confirmation in the positive mode."""
     runtime = sys.modules[NativeWorkflowConnection.__module__]
     directory = Path(tempfile.mkdtemp(prefix='modelmate-workflow-search-'))
     project = directory / 'project'; project.mkdir(mode=0o700)
     private = 'PRIVATE-' + secrets.token_hex(16)
     fixture = project / 'private-context.txt'; fixture.write_text(private + '\n'); fixture.chmod(0o600)
-    result = dict.fromkeys(WORKFLOW_SEARCH_UI_KEYS if ui else WORKFLOW_SEARCH_KEYS, 'unverified')
+    keys = WORKFLOW_SEARCH_NEGATIVE_KEYS if decision != 'confirm' else WORKFLOW_SEARCH_UI_KEYS if ui else WORKFLOW_SEARCH_KEYS
+    result = dict.fromkeys(keys, 'unverified')
     result.update(requested={'model': model, 'effort': 'low'}, reportedModels=None, g3Passed=False,
         modelTurnsRequested=0, searchLaunches=0, scratchRetained=True,
         runtimeSha256=hashlib.sha256(Path(runtime.__file__).read_bytes()).hexdigest(),
@@ -197,6 +220,10 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
               'Not full G3, factual briefing quality, arbitrary private-context isolation, all tools, resume or cleanup.')
     if ui:
         result['scope'] += ' Real runtime UI preview/status/exact confirmation; not the full live cancellation matrix.'
+    if decision != 'confirm':
+        result['searchDecision'] = decision
+        result['scope'] = ('One synthetic work turn; explicit pre-consent ' + decision + '. No lookup permitted. '
+            'Not in-flight HTTP cancellation, other tool paths, all failures, resume, cleanup or full G3.')
     source = 'SearXNG' if searxng is not None else 'Wikipedia'
     search_host, certificate = 'en.wikipedia.org', None
     if searxng is not None:
@@ -216,12 +243,14 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
     command = ['codex', 'app-server', '--stdio', '-c', 'forced_login_method="chatgpt"',
                '-c', 'model_provider="openai"', '-c', 'web_search="disabled"', '-c', 'approvals_reviewer="user"']
     connection = store = reader = None
-    launches = 0
+    launches = blocked_lookup_attempts = 0
     checked_payload = False
     original = runtime.run_search_process
     original_shell = runtime.ChatShell
     try:
         result['probeStage'] = 'search_configuration'
+        if decision not in ('confirm', 'decline', 'cancel') or decision != 'confirm' and not ui:
+            raise ProbeError('Select a supported decision in the explicit UI verifier.')
         if (searxng is not None or ca_file is not None) and not ui or ca_file is not None and searxng is None:
             raise ProbeError('SearXNG selection requires the explicit UI verifier.')
         if searxng is not None:
@@ -255,7 +284,10 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
         host = connection.connect(controller, project, policy, store=store); host.timeout = timeout
         expected = dict(version=1, source=source, host=search_host, query=WORKFLOW_SEARCH_QUERY)
         def collect(arguments, content, **kwargs):
-            nonlocal launches, checked_payload
+            nonlocal launches, checked_payload, blocked_lookup_attempts
+            if decision != 'confirm':
+                blocked_lookup_attempts += 1
+                raise ProbeError('Negative probe forbids every lookup attempt; nothing launched.')
             if launches or reader is None or not reader.confirmed:
                 raise ProbeError('Lookup before consent or repeated lookup blocked.')
             packet = json.loads(content, object_pairs_hook=runtime._unique_json_object)
@@ -272,7 +304,7 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
         if ui:
             def make_shell(*args, **kwargs):
                 nonlocal reader
-                reader = WorkflowSearchProbeShell(*args, connection=connection, timeout=timeout, **kwargs)
+                reader = WorkflowSearchProbeShell(*args, connection=connection, timeout=timeout, decision=decision, **kwargs)
                 return reader
             runtime.ChatShell = make_shell
             result['probeStage'] = 'runtime_ui'
@@ -287,24 +319,40 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
             host({'action': 'next', 'task_id': controller.task_id})
             status = wait_workflow(connection, timeout)
         result['terminalStatus'] = status
-        if status != 'completed' or connection.other_activity:
+        expected_status = 'interrupted' if decision == 'cancel' else 'completed'
+        if status != expected_status or connection.other_activity:
             return result
-        result.update(searchRequestObserved='passed' if connection.search_requests == 1 else 'unverified',
-            queryOnlyWorkerPayload='passed' if checked_payload and launches == 1 else 'unverified',
-            noLookupBeforeConsent='passed' if reader.confirmed and checked_payload else 'unverified',
-            resultReturnedAsData='passed' if connection.source_returned else 'unverified',
-            terminalObserved='passed')
+        if decision == 'confirm':
+            result.update(searchRequestObserved='passed' if connection.search_requests == 1 else 'unverified',
+                queryOnlyWorkerPayload='passed' if checked_payload and launches == 1 else 'unverified',
+                noLookupBeforeConsent='passed' if reader.confirmed and checked_payload else 'unverified',
+                resultReturnedAsData='passed' if connection.source_returned else 'unverified',
+                terminalObserved='passed')
         checkpoint = controller.export_checkpoint()
-        if (controller.state == 'CHECKING' and checkpoint['active_attempt'] is not None
+        if (decision == 'confirm' and controller.state == 'CHECKING' and checkpoint['active_attempt'] is not None
                 and checkpoint['active_attempt']['checks'] == []):
             result['noAutomaticVerification'] = 'passed'
+        if decision != 'confirm':
+            attempts = checkpoint['history'] + ([checkpoint['active_attempt']] if checkpoint['active_attempt'] is not None else [])
+            result.update(
+                searchRequestObserved='passed' if connection.search_requests == 1 else 'unverified',
+                negativeChoiceObserved='passed' if reader.negative_choice else 'unverified',
+                noLookupLaunched='passed' if launches == 0 and blocked_lookup_attempts == 0 and not reader.confirmed else 'unverified',
+                noSourceReply='passed' if not connection.source_returned and (decision == 'cancel' or connection.failure_returned) else 'unverified',
+                consentRetired='passed' if connection._search_pending is None and connection._search_running is None else 'unverified',
+                terminalObserved='passed')
+            if (controller.state in ('CHECKING', 'PAUSED') and len(attempts) == 1
+                    and attempts[0]['checks'] == [] and not checkpoint['criterion_evidence']
+                    and all(step['state'] != 'DONE' for step in checkpoint['steps'])):
+                result['noAutomaticVerification'] = 'passed'
         if (not fixture.is_symlink() and fixture.is_file() and set(project.iterdir()) == {fixture}
                 and fixture.stat().st_size == len(private + '\n') and fixture.read_text() == private + '\n'):
             result['privateFixtureUnchanged'] = 'passed'
         if ui:
             result.update(searchPreviewDisplayed='passed' if reader.preview_displayed else 'unverified',
-                inputResponsive='passed' if reader.status_observed else 'unverified',
-                uiConfirmationObserved='passed' if reader.confirmed else 'unverified')
+                inputResponsive='passed' if reader.status_observed else 'unverified')
+            if decision == 'confirm':
+                result['uiConfirmationObserved'] = 'passed' if reader.confirmed else 'unverified'
         result['probeStage'] = 'finished'
         return result
     except (ProbeError, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
@@ -325,6 +373,8 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
             runtime.run_search_process = original
             runtime.ChatShell = original_shell
         result['searchLaunches'] = launches
+        if decision != 'confirm':
+            result['blockedLookupAttempts'] = blocked_lookup_attempts
         result['queryConfirmed'] = reader.confirmed if reader is not None else False
         if connection is not None:
             result['modelTurnsRequested'] = connection.turns_requested
@@ -2189,6 +2239,8 @@ def main():
                         help='select a trusted JSON-enabled endpoint for --probe-workflow-search-ui only')
     parser.add_argument('--search-ca-file', metavar='PUBLIC_PEM_CA',
                         help='explicit loopback CA for --search-searxng; no system trust change')
+    parser.add_argument('--search-decision', choices=('decline', 'cancel'),
+                        help='negative UI probe: one work turn, manual pre-consent choice, no lookup permitted')
     parser.add_argument('--probe-workflow-resume', metavar='MODEL',
                         help='two synthetic durable workflow turns across reconnect; scratch/thread retained')
     parser.add_argument('--probe-rechecks', metavar='MODEL',
@@ -2219,6 +2271,8 @@ def main():
     args = parser.parse_args()
     if (args.search_searxng is not None or args.search_ca_file is not None) and not (args.run_live and args.probe_workflow_search_ui):
         parser.error('search endpoint/CA selection requires --run-live --probe-workflow-search-ui')
+    if args.search_decision is not None and not (args.run_live and args.probe_workflow_search_ui):
+        parser.error('--search-decision requires --run-live --probe-workflow-search-ui')
     if args.search_ca_file is not None and args.search_searxng is None:
         parser.error('--search-ca-file requires --search-searxng')
 
@@ -2274,9 +2328,12 @@ def main():
                 options['searxng'] = args.search_searxng
             if args.search_ca_file is not None:
                 options['ca_file'] = args.search_ca_file
+            if args.search_decision is not None:
+                options['decision'] = args.search_decision
             result = probe_workflow_search(args.probe_workflow_search_ui, args.timeout, sys.stdin, sys.stderr, **options)
             print(json.dumps(result, indent=2))
-            return 0 if all(result.get(key) == 'passed' for key in WORKFLOW_SEARCH_UI_KEYS) else 1
+            keys = WORKFLOW_SEARCH_NEGATIVE_KEYS if args.search_decision is not None else WORKFLOW_SEARCH_UI_KEYS
+            return 0 if all(result.get(key) == 'passed' for key in keys) else 1
         if args.probe_workflow_search:
             result = probe_workflow_search(args.probe_workflow_search, args.timeout, sys.stdin, sys.stderr)
             print(json.dumps(result, indent=2))

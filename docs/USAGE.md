@@ -1057,6 +1057,22 @@ CA/endpoint เปลี่ยนแล้วรหัสเดิมใช้�
 UI แสดง candidates และโมเดลอ้าง URL แรกได้ โดยยังไม่ตรวจ factual quality
 หรือผ่าน G3 ทั้งหมด ตาม hash และข้อจำกัดใน VERIFICATION.md
 
+ตรวจการปฏิเสธหรือยกเลิกก่อนส่งคำค้นได้โดยเพิ่ม `--search-decision decline`
+หรือ `--search-decision cancel` ให้คำสั่ง live UI verifier เดิม แต่ละคำสั่งใช้ quota
+สูงสุดหนึ่ง work turn และห้ามเริ่ม lookup โหมดนี้ไม่รับ `/confirm-search`
+แม้รหัสถูกต้อง และมี guard ที่ collector อีกชั้น ไม่ส่งคำค้นให้ SearXNG
+
+เมื่อ preview ปรากฏ ให้พิมพ์ `/status` แล้วเลือกตามเคส:
+
+- `decline`: พิมพ์ `/decline-search TOKEN` ที่ตรงกับรหัสบนหน้าจอ
+- `cancel`: พิมพ์ `/cancel` ต้องพบ native terminal `interrupted` จึงผ่าน
+
+EOF, token เก่า, การทำคนละเคส หรือไม่มี native terminal ไม่ถือว่าผ่านการทดสอบ
+หากปฏิเสธ/หยุดก่อน `/status` ระบบยังหยุดให้ แต่รายงาน UI evidence เป็น unverified
+รายงาน negative ใช้สิบ checks ของการไม่ค้นและการหยุด ไม่ใช้ชุด checks ของการค้นสำเร็จ
+`queryConfirmed: false` และ `searchLaunches: 0` เป็นผลที่คาดไว้สำหรับเคสนี้
+ยังรอผล user-run; ไม่แทนการยกเลิก HTTP ที่ส่งไปแล้ว หรือ G3 ทั้งหมด
+
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 
 สถานะ instance ทดสอบบนเครื่องนี้และคำสั่งดูแลอยู่ใน [SEARXNG_LOCAL.md](SEARXNG_LOCAL.md)

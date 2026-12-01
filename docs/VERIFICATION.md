@@ -6134,3 +6134,50 @@ native IDs and temporary local paths. Documentation-only updates pass
 git diff --check; the previous 938-test offline run was not repeated. Next
 eligible work is independent negative/decline/cancellation/failure evidence and
 broader private-context/source-use evaluation, with automatic activation off.
+
+
+### P13 pre-consent decline/cancel verifier preparation (2026-12-01)
+
+verify.py adds --search-decision decline|cancel only under --run-live and the
+bounded workflow-search UI mode. The existing synthetic context, single-turn
+send limit, source/endpoint/CA preview, private-fixture check, other-tool activity
+tripwire and hook cleanup are reused. The default positive mode retains its
+existing ten checks. Negative mode uses a separate ten-field verdict for one
+observed proposal/preview/status/choice, no isolated worker launch, no successful
+source reply, consent retired at exit, no automatic verification, unchanged
+fixture and the correct native terminal.
+
+Positive confirmation is unavailable in negative UI mode, and the isolated
+collector independently refuses all invocations before the original collector.
+Blocked attempts are counted and cannot be masked into a passing no-lookup
+verdict. An explicit current decline must produce the failed tool reply and a
+completed terminal. Explicit cancel requires interrupted terminal from the bound
+native host, not assistant text or a completed turn. Neither timeout nor EOF
+counts as the selected user action. Decline/cancel without a prior /status is
+still honored, but the requested status/choice observation stays unverified.
+Consent-retired means no pending/running search at probe exit; the verifier does
+not issue a positive replay of the nonce. Negative history checks separately
+require exactly one attempt, no checks/criterion evidence and no DONE step.
+
+Nine new tests in test_workflow_search_negative_probe.py use actual subprocess
+stdin/stdout pipes, fake App Server and fake collector only. They cover decline,
+pre-consent native interruption, rejection of valid positive confirmation, EOF
+without a complete choice, stale/wrong actions, premature collector invocation,
+completed terminal failing the cancel case, immediate safe decline without status,
+and CLI opt-in/mode/verdict-key enforcement. Existing positive Wiki/SearXNG tests
+are included. No live account/model or search request was made by the agent.
+
+The latest targeted run passed 32 tests in 8.671s. Final-source full offline
+discovery passed all 947 tests in 121.121s, with no skips. Compilation, verifier
+--help and git diff --check passed. Runtime hash remains
+`cb653b198607e14a0d7844883874a3f5794cae514d88d28ce8b5b3cfcee08e30`;
+prepared verifier hash is
+`3403dbd3a497d9c7616b87143570b8215f6a1f9191301ad5c41e5f1fab126ca7`.
+No new runtime gate is enabled by this diagnostic preparation.
+
+Live negative cases are still user-run and unverified. Scope excludes in-flight
+HTTP cancellation, alternative native tool paths, network/server failure recovery,
+resume, cleanup and full G3. No query is sent to validate the endpoint in a
+negative invocation, and no factual source-use quality is established. At most
+one subscription work turn is requested per explicitly invoked case; there is no
+hidden rerun or third correction cycle. Scratch/native thread remain retained.

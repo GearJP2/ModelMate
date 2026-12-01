@@ -103,3 +103,33 @@ The manual check stayed pending and no automatic verification was created.
 This is scoped live UI/transport and citation-presence evidence, not source/claim
 accuracy, the full negative/cancellation matrix, arbitrary private-context
 isolation or complete G3. No new turn/search was executed to record the result.
+
+
+## Pre-consent negative verification
+
+Use the same live UI command with --search-decision decline or cancel. Run each
+case separately; each can consume one model turn but forbids every instrumented
+isolated lookup. No HTTP request is submitted through that search worker path.
+This is a native/UI denial observation, not a SearXNG availability/TLS-success test.
+
+```bash
+python3 verify.py --run-live --probe-workflow-search-ui MODEL \
+  --search-searxng https://127.0.0.1:8443 \
+  --search-ca-file /path/to/public-ca.pem --search-decision decline
+```
+
+After the preview enter /status, then /decline-search with the exact shown token.
+For a separate cancel case, replace decline with cancel in the option and type
+/cancel after /status. The probe forbids /confirm-search even with a valid token;
+an independent collector tripwire blocks attempted worker launches and prevents
+a passing verdict if that tripwire fires. Do not interpret it as approval or as
+proof covering every native tool path. Extra observed tool activity cannot pass.
+
+The negative report requires zero searchLaunches, zero blockedLookupAttempts,
+queryConfirmed false and all ten negative checks passed. Decline needs a sent
+failure reply and completed terminal; cancel needs native interrupted. No pending
+consent remains at exit; the verifier does not replay the nonce to prove this.
+EOF/wrong action/timeout cannot stand in for the requested explicit choice.
+Scratch/native thread remain retained, actual model metadata may be unknown,
+and g3Passed remains false. The negative cases are prepared with offline evidence
+only; in-flight HTTP cancellation and broader failure/lifecycle gates remain open.

@@ -470,3 +470,24 @@ is unchanged. No replay was performed to record the evidence.
 Next eligible work is independently verified decline/cancellation/failure coverage
 and broader private-context/source-use evaluation; do not repeat this happy path
 to infer those properties or call G3 complete.
+
+## Pre-consent negative search verifier — 2026-12-01
+
+Pre-consent negative search verifier (2026-12-01), MOCK_VERIFIED:
+--search-decision decline|cancel is available only with the explicit live UI
+verifier. Each invocation requests at most one work turn and forbids the isolated
+lookup, both at the UI and collector boundary. The user enters /status after the
+preview, then explicitly declines the exact token or types /cancel. No positive
+confirmation, automatic negative choice or consent replay is performed.
+
+Negative verdicts require the observed choice, one bound search proposal, zero
+worker launches/blocked lookup attempts, no successful source reply, retired
+pending consent, untouched fixture and no automatic check/DONE. Decline requires
+its failure reply and completed native terminal; cancel requires interrupted
+native terminal, not model text. EOF, stale/wrong action and unexpected terminal
+cannot pass. Stopping without /status remains honored, but does not prove the
+requested UI observation. Nine new fake-server/real-pipe tests cover these cases
+and a deliberately premature lookup blocked before the original collector.
+No live negative result is available yet. This tests pre-consent behavior, not
+in-flight HTTP cancellation, every native tool path, general failure recovery or
+full G3. Runtime/default activation and prior live runtime hashes are unchanged.
