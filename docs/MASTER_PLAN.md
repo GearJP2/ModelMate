@@ -1205,6 +1205,25 @@ Validation: targeted lifecycle test passed all four subcases; full
 on the supported local profile. `git diff --check` passed. Runtime remains
 SHA-256 c2c9e9706c3da62a82d26d07bfc2fecd8bfa4aed7531dfb34b8d5e04a50dacc8.
 
+2026-12-02 timeout/failure extension (P13, MOCK_VERIFIED): the same actual
+isolated TLS test now also withholds the response without setting cancellation
+or releasing the peer, exercising the worker's unchanged eight-second socket
+timeout. HTTP 503 and truncated Content-Length replies also fail closed. All
+seven subcases pass, checking one POST/launch, no successful source packet on
+failure, reaped worker and removed launcher directory. This adds no runtime
+options or shortened test-only production deadlines. It does not establish the
+separate twelve-second parent deadline under trickling responses, native UI
+failure recovery, or full live G3.
+The related-suite rerun exposed a pre-existing `/proc/<pid>/stat` observation
+race: a disappearing process can raise ESRCH/ProcessLookupError as well as
+ENOENT/FileNotFoundError. Both descendant-lifecycle assertions now accept these
+specific gone-process errors while still rejecting a living process. No runtime
+error handling or permission policy changed.
+Validation after these test-only changes: the related
+`python3 -m unittest discover -s tests -p 'test_search*.py' -v` suite passed
+61 tests in 15.930 seconds; `git diff --check` passed. The full 954-test result
+above predates this extension and was not rerun; no live inference was used.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

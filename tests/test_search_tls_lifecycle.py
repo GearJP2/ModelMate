@@ -31,7 +31,7 @@ class SearchTLSLifecycleTests(unittest.TestCase):
                 return
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.load_cert_chain(certificate, key)
-            for mode in ('success', 'cancel', 'disconnect', 'malformed'):
+            for mode in ('success', 'cancel', 'disconnect', 'malformed', 'timeout', 'http_error', 'truncated'):
                 with self.subTest(mode=mode):
                     received, release, cancelled = threading.Event(), threading.Event(), threading.Event()
                     requests, outcomes, processes, workdirs = [], [], [], []
@@ -48,10 +48,10 @@ class SearchTLSLifecycleTests(unittest.TestCase):
                                 return
                             body = (b'{"results":[{"title":"Public","url":"https://example.org/","content":"Unverified"}]}'
                                     if mode == 'success' else b'not-json')
-                            self.send_response(200)
-                            self.send_header('Content-Length', str(len(body)))
-                            self.end_headers()
                             try:
+                                self.send_response(503 if mode == 'http_error' else 200)
+                                self.send_header('Content-Length', str(len(body) + (100 if mode == 'truncated' else 0)))
+                                self.end_headers()
                                 self.wfile.write(body)
                             except (OSError, ssl.SSLError):
                                 pass
@@ -84,6 +84,11 @@ class SearchTLSLifecycleTests(unittest.TestCase):
                                 worker.join(3)
                                 self.assertFalse(worker.is_alive())
                                 self.assertLess(time.monotonic() - started, 3)
+                            elif mode == 'timeout':
+                                # Keep the real socket idle beyond the runtime's eight-second read limit.
+                                worker.join(10)
+                                self.assertFalse(cancelled.is_set())
+                                self.assertFalse(release.is_set())
                             else:
                                 release.set()
                                 worker.join(5)

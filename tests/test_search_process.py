@@ -50,7 +50,7 @@ class SearchProcessTests(unittest.TestCase):
         while True:
             try:
                 state = Path('/proc', str(pid), 'stat').read_text().split(') ')[1][0]
-            except FileNotFoundError:
+            except (FileNotFoundError, ProcessLookupError):
                 state = None
             if state in (None, 'Z') or time.monotonic() >= deadline:
                 break
@@ -82,7 +82,7 @@ class SearchProcessTests(unittest.TestCase):
                     while True:
                         try:
                             state = Path('/proc', pid, 'stat').read_text().split(') ')[1][0]
-                        except FileNotFoundError:
+                        except (FileNotFoundError, ProcessLookupError):
                             state = None
                         if state in (None, 'Z') or time.monotonic() >= deadline:
                             break
