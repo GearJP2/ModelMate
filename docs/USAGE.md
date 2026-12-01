@@ -1079,6 +1079,13 @@ verifier รุ่นใหม่ใส่ `diagnostic` และ `diagnosticLoc
 โดยไม่เก็บข้อความ error ดิบหรือ traceback ที่อาจมีข้อมูลส่วนตัว
 `searchLaunches: 0` อย่างเดียวไม่ใช่หลักฐานว่าเคสปฏิเสธผ่านครบ
 
+เมื่อ stdin มีบรรทัดที่ไม่ใช่ UTF-8 โปรแกรมจะแจ้ง
+`Invalid UTF-8 input discarded; nothing authorized` และทิ้งทั้งบรรทัด
+ให้พิมพ์คำสั่งใหม่ทั้งบรรทัดภายใน attempt เดิม ไม่ต้องเริ่ม model turn ใหม่
+โปรแกรมไม่ลบ byte เสียเพื่อประกอบเป็นคำสั่ง และไม่อนุมัติจากบรรทัดนั้น
+หาก EOF จะทิ้งข้อมูลผิดรูปแบบแล้วขอยกเลิกตามปกติ ส่วน error ของ protocol/
+controller ยังหยุดและคงผลเป็น unknown ตามเดิม
+
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 
 สถานะ instance ทดสอบบนเครื่องนี้และคำสั่งดูแลอยู่ใน [SEARXNG_LOCAL.md](SEARXNG_LOCAL.md)

@@ -6231,3 +6231,53 @@ passed. Runtime hash remains unchanged. New verifier SHA-256:
 No source marker, token, native identifier or retained local path was committed.
 Next eligible diagnosis uses the original Terminal error line; no live retry,
 negative gate, general failure coverage or complete G3 is claimed.
+
+
+### P08/P13 invalid stdin UTF-8 must not terminate the consent UI (2026-12-01)
+
+The user supplied the full Terminal transcript for the earlier unverified decline
+report: proposal/source/query/CA preview appeared, then /status was followed by
+Terminal stopping with UnicodeDecodeError. The retained path matches the local
+candidate inspected earlier, so its query-only/exact-query/no-marker metadata can
+now be paired with that attempt. Native interruption observed later does not
+retroactively pass decline or the missing UI terminal verdict. The supplied
+runtime/verifier hashes are the original cb653b19/3403dbd3, not a live test of the
+subsequent diagnostic reporting patch. No duplicate experiment is inferred.
+No private marker, token, retained path or raw result transcript was committed.
+
+Controlled offline pipe input reproduced the symptom: malformed UTF-8 in a status
+line, a confirmation line and a partial EOF input each aborted run_chat with
+UnicodeDecodeError. The diagnostic captures the complete-line failure at
+modelmate.py/run_chat's stdin decode site. The original byte sequence and its
+physical origin were not recorded, so no terminal/IME/output-race cause is claimed.
+
+The shared input decoder now applies strict UTF-8 only to operator stdin lines.
+If decoding fails it prints a fixed message, discards that entire line without
+printing the bytes, and waits for a newly typed complete line. It does not use
+replace/ignore decoding or turn a malformed confirmation into a valid command.
+At EOF it discards malformed partial input then follows the existing cancellation
+path. Valid incomplete slash commands still cannot authorize. The same buffered
+newline handling preserves complete valid text and does not reset the attempt,
+nonce/deadline or correction budget, dispatch a model retry, or grant permissions.
+All other protocol/controller/executor decode failures remain fatal and pause
+with unknown state; the input recovery is not an event-repair policy.
+
+Three real-pipe regressions failed before the change with the observed exception
+and now pass: status can be retyped before an explicit decline, a damaged exact
+confirmation produces no lookup and can be declined, and malformed EOF cancels
+with no pending consent/lookup. Two additional manual-shell tests ensure malformed
+prompt bytes cannot submit work and malformed controller events still stop rather
+than being discarded. No actual model, account or search request is used.
+Targeted tests passed 59 tests in 7.814s. Full offline discovery passed all
+953 tests in 129.482s, with no skips. Compilation and git diff --check passed.
+New runtime SHA-256:
+`c2c9e9706c3da62a82d26d07bfc2fecd8bfa4aed7531dfb34b8d5e04a50dacc8`.
+Verifier remains
+`15699fb3011bb65da3516011d5405c2258f7e8ab906f007ffa000a13dfa42086`.
+
+This is MOCK_VERIFIED recovery for malformed Terminal input, not a live decline
+pass or a claim that every UnicodeDecodeError is recoverable. The next eligible
+evidence is a fresh explicitly user-run bounded decline probe on this runtime.
+Pre-consent cancellation, in-flight cancellation/failure paths, general source
+quality and the remaining G3/release gates stay open. No live retry was performed
+by the agent to make tests pass.

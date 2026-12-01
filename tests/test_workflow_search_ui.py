@@ -380,6 +380,31 @@ class SearchUIProcessTests(unittest.TestCase):
         self.assertFalse(report['running'])
         self.assertEqual(report['calls'], 1)
 
+    def test_invalid_utf8_cannot_be_dropped_to_form_a_valid_confirmation(self):
+        token = self.start()
+        self.process.stdin.write(b'/confirm-search ' + token.encode() + b'\xff\n')
+        self.process.stdin.flush()
+        self.until(b'Invalid UTF-8 input discarded')
+        self.assertNotIn(b'Search started', self.captured)
+        self.send('/decline-search ' + token + '\n')
+        self.until('สถานะ: CHECKING'.encode()); self.send('/exit\n')
+        report = self.finish()
+        self.assertEqual(report['code'], 0)
+        self.assertEqual(report['calls'], 0)
+        self.assertEqual(report['checks'], [])
+
+    def test_eof_with_invalid_utf8_discards_input_and_cancels_without_lookup(self):
+        token = self.start()
+        self.process.stdin.write(b'/confirm-search ' + token.encode() + b'\xe0')
+        self.process.stdin.flush()
+        self.process.stdin.close(); self.process.stdin = None
+        report = self.finish()
+        self.assertEqual(report['calls'], 0)
+        self.assertEqual(report['code'], 0)
+        self.assertFalse(report['pending'])
+        self.assertIn(b'Invalid UTF-8 input discarded', self.captured)
+        self.assertNotIn(b'Terminal ', self.captured)
+
     def test_eof_with_unterminated_confirmation_never_authorizes(self):
         token = self.start()
         self.send('/confirm-search ' + token)

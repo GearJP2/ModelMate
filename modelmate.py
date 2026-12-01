@@ -2994,6 +2994,13 @@ def run_chat(input_stream, output, *, event_stream=None, send=None, catalog=None
     buffers = {}
     registered_recheck, recheck_fds = None, []
 
+    def decode_input_line(data):
+        try:
+            return data.decode('utf-8')
+        except UnicodeDecodeError:
+            shell.write('Invalid UTF-8 input discarded; nothing authorized. Retype the entire line.')
+            return None
+
     def sync_recheck_streams():
         nonlocal registered_recheck, recheck_fds
         child = shell.recheck if shell.recheck is not None and not shell.recheck._closed else None
@@ -3058,11 +3065,12 @@ def run_chat(input_stream, output, *, event_stream=None, send=None, catalog=None
                         selector.unregister(key.fileobj)
                         if buffers[kind]:
                             if kind == 'input':
-                                partial = buffers[kind].decode('utf-8')
-                                if partial.lstrip().startswith('/'):
-                                    shell.write('Incomplete command discarded at EOF; nothing authorized.')
-                                else:
-                                    shell.line(partial)
+                                partial = decode_input_line(buffers[kind])
+                                if partial is not None:
+                                    if partial.lstrip().startswith('/'):
+                                        shell.write('Incomplete command discarded at EOF; nothing authorized.')
+                                    else:
+                                        shell.line(partial)
                             else:
                                 raise ProbeError('Truncated controller event.')
                             buffers[kind] = b''
@@ -3080,7 +3088,9 @@ def run_chat(input_stream, output, *, event_stream=None, send=None, catalog=None
                     while b'\n' in buffers[kind] and not shell.closed:
                         line, buffers[kind] = buffers[kind].split(b'\n', 1)
                         if kind == 'input':
-                            shell.line(line.decode('utf-8'))
+                            text = decode_input_line(line)
+                            if text is not None:
+                                shell.line(text)
                         elif kind == 'executor':
                             workflow_action.observe_native(json.loads(line))
                         else:

@@ -1141,6 +1141,24 @@ failed verdicts/cleanup remain unchanged. Root-cause diagnosis still needs the
 original Terminal error line; do not request another paid run merely to recover
 it. Runtime code and policies are unchanged. No negative live gate is advanced.
 
+P08/P13 malformed Terminal UTF-8 recovery (2026-12-01), MOCK_VERIFIED:
+the supplied full transcript identifies UnicodeDecodeError while entering
+/status and matches the previously unverified decline case. Offline real-pipe
+regressions reproduce the same UI abort on malformed stdin, including a damaged
+confirmation and incomplete UTF-8 at EOF. The original raw bytes are unknown;
+no keyboard/IME or concurrent-output cause is asserted.
+
+run_chat now strictly decodes complete operator input lines, discards the entire
+malformed line without echoing it, and allows a newly typed line in the same
+attempt. It never drops/replaces bytes to synthesize a command. Malformed EOF is
+discarded before normal cancellation; existing incomplete-command rejection stays.
+Controller/executor/App Server data remain fail-closed on malformed encoding.
+No nonce, deadline, permission, correction count or model turn is reset/replayed.
+Manual and workflow pipe regressions cover recovery, zero lookup/grant from bad
+confirmation, safe EOF and fatal malformed controller events. The new runtime
+needs its own bounded live decline verification; earlier live hashes are not
+transferred and no live inference was rerun to produce this fix.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

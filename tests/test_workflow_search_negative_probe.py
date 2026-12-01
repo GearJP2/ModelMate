@@ -54,6 +54,17 @@ class WorkflowSearchNegativeProbeTests(unittest.TestCase):
         for secret in (token, str(self.root), 'PRIVATE-', 'CERTIFICATE'):
             self.assertNotIn(secret, json.dumps(report))
 
+    def test_invalid_utf8_status_line_can_be_retyped_before_decline(self):
+        token = self.start('decline')
+        self.process.stdin.write(b'\xff/status\n'); self.process.stdin.flush()
+        self.until(b'Invalid UTF-8 input discarded')
+        self.assertFalse((self.root / 'launches').exists())
+        self.send('/status\n/decline-search ' + token + '\n')
+        report = self.finish(); self.no_lookup(report)
+        self.assertEqual(report['uiExitCode'], 0)
+        self.assertTrue(all(report[key] == 'passed' for key in verify.WORKFLOW_SEARCH_NEGATIVE_KEYS), report)
+        self.assertEqual(report['modelTurnsRequested'], 1)
+
     def test_explicit_cancel_requires_interrupted_native_terminal(self):
         self.start('cancel'); self.send('/status\n/cancel\n')
         report = self.finish(); self.no_lookup(report)
