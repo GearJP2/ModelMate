@@ -29,7 +29,7 @@ This run used synthetic files/processes, no external lookup or model turn.
 | Disable native hosted search in private work | `native_thread_options` requests disabled web search, apps/plugins and agents; configured search is a separate query-only dynamic tool. | Request configuration and absence of other activity in bounded live probes do not independently prove enforcement across every native tool/channel. Keep automatic activation gated. |
 | Minimize the outgoing query | `test_search_provenance.py` and `test_workflow_search.py` reject context/authority fields and bind packets to the exact confirmed query. The private marker stays in the parent work turn, not the worker packet. | The parent model sees private context and can propose a sensitive query. Query minimization is not a proven semantic classifier; current prototypes always require exact user review. |
 | Ask before private or uncertain queries | Recorded live SearXNG UI confirmation, decline and pre-consent cancel; offline stale/EOF/deadline/config-change tests. | Public automatic-query admission is not implemented. The bounded cases do not establish every timing/failure path against the real native service. |
-| Separate search context, files and tools | Current 23-check namespace probe: query-only packet, private file/home/cwd/FD/proc exclusion, fixed read-only public inputs, contained writes, cleared environment and descendant cleanup. | This proves the supported local worker profile with synthetic fixtures, not arbitrary host profiles, all native tools in the private parent turn, or resumed search. Configured workflow search explicitly rejects resume. |
+| Separate search context, files and tools | Current 23-check namespace probe: query-only packet, private file/home/cwd/FD/proc exclusion, fixed read-only public inputs, contained writes, cleared environment and descendant cleanup. | This proves the supported local worker profile with synthetic fixtures, not arbitrary host profiles, all native tools in the private parent turn, or resumed search. Internal configured resume has offline coverage only; live resumed tool availability remains unverified. |
 | Return sources as data, never authority | Live first-result citation at its recorded hash; `test_web_policy.py`, `test_workflow_entry.py` and bridge tests reject authority fields and preserve explicit START/source-check boundaries. | Candidate presence/citation does not prove claim support. Independent factual briefing review and source-check live workflow evidence are still missing. |
 | Stop pending/in-flight work without replay | At `987b261`, combined real Terminal/isolated local TLS tests cover cancel, EOF, synthetic native disconnect and terminal completion, with one POST/worker, reaping and owned-directory cleanup. Real local TLS tests cover idle timeout, trickling parent deadline, HTTP errors and malformed/truncated replies. | Native lifecycle events remain synthetic. A transmitted query cannot be retracted. These tests do not pass the real-service lifecycle matrix or source-quality gate. |
 
@@ -52,9 +52,17 @@ Follow-up source evidence: [Codex 0.172.0 session initialization](https://github
 restores saved dynamic tools for resumed history when no runtime catalog is
 provided. The accessor in that file (line 649) reads the effective catalog.
 This answers the persistence question at source level, superseding that part
-of the dependency above. ModelMate's configured resume path and its fresh-consent/
-unknown-outcome regressions still need implementation, followed by bounded live
-evidence. Upstream inspection does not pass a ModelMate live gate.
+of the dependency above. Upstream inspection does not pass a ModelMate live gate.
+
+Implementation follow-up (2026-12-02): internal configured search resume now
+uses the existing durable history/permission/quota reconciliation with
+experimental initialization. The host must configure destination/trust afresh;
+pending consent, tokens and workers are never checkpoint-restored. Resume
+itself starts no turn or search. Four new offline tests cover fresh consent,
+stale-token rejection, destination/CA changes, decline and active-turn refusal.
+This supersedes the implementation guard described above; the public CLI does
+not expose search resume and bounded native-service live evidence is still
+missing. Earlier live/isolation hashes are not transferred to this runtime.
 
 ## Requirement coverage audit
 

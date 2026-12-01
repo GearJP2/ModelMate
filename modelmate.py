@@ -4035,11 +4035,10 @@ class NativeWorkflowConnection(Connection):
         return restored
 
     def resume(self, store, session_id, cwd, role_policy, expected_plan):
-        if self._search_config is not None:
-            raise ProbeError('Prototype workflow search does not support resume or replay.')
         if self.host is not None or self.thread_id is not None or self._attachment is not None:
             raise ProbeError('Workflow transport is already connected.')
-        inspect(self)
+        # Persisted native tools survive resume; local consent is always new and never restored.
+        inspect(self, experimental=True) if self._search_config is not None else inspect(self)
         self.cwd = os.path.realpath(cwd)
         if store.project != self.cwd:
             raise ProbeError('Workflow project mismatch.')

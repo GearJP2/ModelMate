@@ -249,7 +249,7 @@ class WorkflowSearchTests(unittest.TestCase):
         with self.assertRaises(ProbeError):
             c._configure_search('en.wikipedia.org', 'Wikipedia', io.StringIO(), io.StringIO())
         configured, _, _, _, _ = self.backend()
-        with self.assertRaisesRegex(ProbeError, 'resume or replay'):
+        with self.assertRaisesRegex(ProbeError, 'already connected'):
             configured.resume(None, None, None, None, None)
 
     def test_invalid_rpc_identity_is_not_answered_or_executed(self):

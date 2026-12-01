@@ -1330,6 +1330,30 @@ turns, stale tokens, changed destinations/trust and zero turn/query replay.
 No new thread or dynamicTools resume parameter is implied by this evidence;
 production/default activation and full G3 remain gated.
 
+2026-12-02 internal search resume implementation (P13/P12, MOCK_VERIFIED):
+fresh configured NativeWorkflowConnection instances can now use the existing
+durable resume path with experimental protocol initialization. No dynamicTools
+field is sent on resume; the native thread's persisted tool registration is
+used. History/identity/permission/quota reconciliation is unchanged. No search
+configuration, CA, token or pending lookup is loaded from the checkpoint;
+explicit caller configuration and a newly displayed exact consent are required
+for each new proposal. No turn or query is started by resume itself.
+Four new fake-server/transport tests cover a durable two-process handoff,
+changed explicit destination, stale-token rejection, fresh consent, decline,
+CA snapshot change and active-native-turn refusal with unchanged checkpoint.
+The saved first turn retires its consent before handoff; no real model/HTTP call
+is used. Targeted tests passed: search resume 4, native resume 17, workflow
+search 12. This supersedes the blanket configured-search resume rejection
+recorded above, without enabling a public CLI/default search path. Live resumed
+tool availability/consumption and full G3 remain unverified at this new runtime.
+Validation: full `python3 -m unittest discover -s tests -v` passed 963 tests
+in 151.709 seconds; `git diff --check` passed. The synthetic local isolation
+diagnostic also passed all 23 checks, capability_verified, g3Passed false, at
+runtime SHA-256 6cd436a7409bc5d6059c6a6fa637e6c2cf30b47ca4437a48047c26720fcd3e7f.
+No live model/HTTP call was made. Next eligible task is a bounded explicit
+native-service resume verifier with fresh consent and no automatic query replay;
+its preparation/negative tests do not themselves pass that live gate.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that
