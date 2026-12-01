@@ -1073,6 +1073,12 @@ EOF, token เก่า, การทำคนละเคส หรือไม
 `queryConfirmed: false` และ `searchLaunches: 0` เป็นผลที่คาดไว้สำหรับเคสนี้
 ยังรอผล user-run; ไม่แทนการยกเลิก HTTP ที่ส่งไปแล้ว หรือ G3 ทั้งหมด
 
+หากรายงานเป็น `uiExitCode: 1` และ checks ยัง unverified ให้เก็บบรรทัด
+`Terminal หยุด [...]` เดิมไว้เพื่อวิเคราะห์ ไม่ต้องรันซ้ำเพื่อให้ได้สีเขียว
+verifier รุ่นใหม่ใส่ `diagnostic` และ `diagnosticLocation` จาก error ที่ UI จับไว้
+โดยไม่เก็บข้อความ error ดิบหรือ traceback ที่อาจมีข้อมูลส่วนตัว
+`searchLaunches: 0` อย่างเดียวไม่ใช่หลักฐานว่าเคสปฏิเสธผ่านครบ
+
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 
 สถานะ instance ทดสอบบนเครื่องนี้และคำสั่งดูแลอยู่ใน [SEARXNG_LOCAL.md](SEARXNG_LOCAL.md)

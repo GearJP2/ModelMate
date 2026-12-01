@@ -36,6 +36,19 @@ WORKFLOW_SEARCH_NEGATIVE_KEYS = ('searchRequestObserved', 'searchPreviewDisplaye
     'noAutomaticVerification', 'privateFixtureUnchanged', 'terminalObserved')
 
 
+def search_probe_diagnostic(exc):
+    """Keep only the error class and trusted source location, never exception text."""
+    result = {'diagnostic': diagnostic_code(exc)}
+    trace = exc.__traceback__
+    while trace is not None:
+        filename = Path(trace.tb_frame.f_code.co_filename).name
+        if filename in ('modelmate.py', 'verify.py'):
+            result['diagnosticLocation'] = dict(file=filename,
+                function=trace.tb_frame.f_code.co_name, line=trace.tb_lineno)
+        trace = trace.tb_next
+    return result
+
+
 class SearchProbeOutput:
     def __init__(self, output):
         self.output, self.token = output, None
@@ -134,6 +147,13 @@ class WorkflowSearchProbeShell(ChatShell):
         self.deadline = time.monotonic() + timeout
         self.confirmed = self.preview_displayed = self.status_observed = False
         self.decision, self.negative_choice = decision, False
+        self.ui_diagnostic = None
+
+    def write(self, text):
+        error = sys.exc_info()[1]
+        if error is not None and text.startswith('Terminal หยุด [') and self.ui_diagnostic is None:
+            self.ui_diagnostic = search_probe_diagnostic(error)
+        super().write(text)
 
     def start(self, prompt=None):
         super().start()
@@ -313,6 +333,7 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
             status = host._terminal
             result['terminalStatus'] = status
             if result['uiExitCode'] != 0:
+                result.update(reader.ui_diagnostic or {})
                 return result
         else:
             reader.deadline = time.monotonic() + timeout
@@ -356,14 +377,7 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
         result['probeStage'] = 'finished'
         return result
     except (ProbeError, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
-        result['diagnostic'] = diagnostic_code(exc)
-        trace = exc.__traceback__
-        while trace is not None:
-            filename = Path(trace.tb_frame.f_code.co_filename).name
-            if filename in ('modelmate.py', 'verify.py'):
-                result['diagnosticLocation'] = dict(file=filename,
-                    function=trace.tb_frame.f_code.co_name, line=trace.tb_lineno)
-            trace = trace.tb_next
+        result.update(search_probe_diagnostic(exc))
         return result
     finally:
         try:

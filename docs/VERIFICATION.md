@@ -6181,3 +6181,53 @@ resume, cleanup and full G3. No query is sent to validate the endpoint in a
 negative invocation, and no factual source-use quality is established. At most
 one subscription work turn is requested per explicitly invoked case; there is no
 hidden rerun or third correction cycle. Scratch/native thread remain retained.
+
+
+### P13 decline attempt remains unverified; sanitized UI diagnostics (2026-12-01)
+
+The user supplied a --search-decision decline report at runtime
+`cb653b198607e14a0d7844883874a3f5794cae514d88d28ce8b5b3cfcee08e30`,
+verifier `3403dbd3a497d9c7616b87143570b8215f6a1f9191301ad5c41e5f1fab126ca7`
+and diagnostic `d2322b8c47f9a1f31a49adce7e363e07dc4445f2a537ca891bfd5c7e03499f74`.
+It records one requested work turn, one observed search request, zero launches,
+zero blocked lookup attempts, queryConfirmed false, UI exit 1, terminalStatus
+null and probeStage runtime_ui. All ten negative verdicts are unverified.
+Other observed tool activity is false, actual model metadata null and retained
+scratch/native thread true; g3Passed is false. The custom CA fingerprint matches
+the previously recorded local CA. Zero launches is not a completed denial proof,
+and the unverified verdict defaults do not locate the failure before/after preview.
+
+Inspected a recent local synthetic candidate with read-only SessionStore, then
+used the established metadata-only account-fingerprint check and thread/read.
+The supplied JSON omitted its retained path, so this candidate is not independently
+paired with that exact report and is not used to infer its missing UI sequence.
+The observer allowlist excluded turns, resumes, interrupts, approval and deletion.
+The bound retained turn later had native status interrupted and one failed dynamic
+tool item: expected tool, dictionary arguments containing only query, exact fixed
+query, no private fixture text, namespace absent/null, success false. Only these
+safe booleans/enums were emitted; IDs, marker, paths and raw arguments were not
+copied. No new inference or lookup was run. This later native state does not
+establish the original user decision or retroactively satisfy decline's completed
+terminal requirement. The original Terminal error line is requested; its cause
+must not be guessed from the missing UI observations.
+
+Found a reporting gap: run_chat catches the UI exception and prints it, so the
+outer probe previously returned only uiExitCode 1 without its existing safe
+exception-location diagnostics. WorkflowSearchProbeShell now captures the first
+active exception while the trusted Terminal error line is rendered. It extracts
+only diagnostic_code and the deepest trusted modelmate.py/verify.py basename,
+function and line; exception strings, locals and raw traceback are excluded.
+The shared helper also preserves the prior outer-exception behavior. Failed
+checks and cleanup are not promoted to passed; no runtime policy or command
+behavior changed. This fixes observability, not the unidentified decline failure.
+
+Real-pipe regressions now assert an internal collector ProbeError's location,
+and a new OSError with a synthetic private message/path proves the JSON contains
+only the error class/location while all ten checks remain unverified and no
+lookup occurs. Targeted tests passed 33 tests in 8.497s; full offline discovery
+passed all 948 tests in 116.247s, with no skips. Compilation and git diff --check
+passed. Runtime hash remains unchanged. New verifier SHA-256:
+`15699fb3011bb65da3516011d5405c2258f7e8ab906f007ffa000a13dfa42086`.
+No source marker, token, native identifier or retained local path was committed.
+Next eligible diagnosis uses the original Terminal error line; no live retry,
+negative gate, general failure coverage or complete G3 is claimed.

@@ -491,3 +491,24 @@ and a deliberately premature lookup blocked before the original collector.
 No live negative result is available yet. This tests pre-consent behavior, not
 in-flight HTTP cancellation, every native tool path, general failure recovery or
 full G3. Runtime/default activation and prior live runtime hashes are unchanged.
+
+## Unverified decline attempt and diagnostic reporting — 2026-12-01
+
+Decline live attempt and UI diagnostics (2026-12-01): the user's negative
+SearXNG report is unverified, not a passed denial. It records one work turn and
+one search request, zero launches/blocked attempts, UI exit 1 and no terminal
+observed by the UI. Every negative check remains unverified; those default fields
+do not establish whether preview/status/choice occurred before the error.
+A metadata-only inspection of a local retained synthetic candidate found one
+correct query-only request with no private fixture text and native interrupted
+status. Its pairing with the supplied report is not independently confirmed
+without the retained path/error line. It does not pass decline or identify the
+UI exception. No model/search was replayed.
+
+The verifier now preserves the original UI-caught error class and trusted
+basename/function/line in JSON, without exception text, frame locals or raw traces.
+The same sanitized helper is used for outer search-probe exceptions. Two real-pipe
+failure assertions cover internal ProbeError and private-text-bearing OSError;
+failed verdicts/cleanup remain unchanged. Root-cause diagnosis still needs the
+original Terminal error line; do not request another paid run merely to recover
+it. Runtime code and policies are unchanged. No negative live gate is advanced.

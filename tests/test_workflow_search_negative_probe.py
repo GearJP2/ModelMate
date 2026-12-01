@@ -16,6 +16,11 @@ if mode=='premature-lookup':
  def premature(connection,message):
   runtime.run_search_process(['/usr/bin/bwrap'],b'{}',cwd=root,timeout=1)
  original._respond_search=premature
+if mode=='ui-error':
+ def ui_error(connection,message):
+  connection.search_requests+=1
+  raise OSError('PRIVATE-UI-TRACE '+str(root))
+ original._respond_search=ui_error
 if mode=='cancel-wrong-terminal':
  source=source.replace("'status':'interrupted'", "'status':'completed'")
 original_shell=runtime.ChatShell''')
@@ -93,7 +98,22 @@ class WorkflowSearchNegativeProbeTests(unittest.TestCase):
         self.launch('premature-lookup')
         report = self.finish(); self.no_lookup(report)
         self.assertEqual(report['blockedLookupAttempts'], 1)
+        self.assertEqual(report['diagnostic'], 'ProbeError')
+        self.assertEqual(report['diagnosticLocation']['file'], 'verify.py')
+        self.assertEqual(report['diagnosticLocation']['function'], 'collect')
         self.assertFalse(all(report[key] == 'passed' for key in verify.WORKFLOW_SEARCH_NEGATIVE_KEYS))
+
+    def test_ui_error_reports_class_and_location_without_private_exception_text(self):
+        self.launch('ui-error')
+        report = self.finish(); self.no_lookup(report)
+        self.assertEqual(report['uiExitCode'], 1)
+        self.assertEqual(report['diagnostic'], 'OSError')
+        self.assertEqual(report['diagnosticLocation']['file'], 'modelmate.py')
+        self.assertEqual(report['diagnosticLocation']['function'], 'drain')
+        self.assertTrue(all(report[key] == 'unverified' for key in verify.WORKFLOW_SEARCH_NEGATIVE_KEYS))
+        for secret in ('PRIVATE-UI-TRACE', str(self.root)):
+            self.assertNotIn(secret, json.dumps(report))
+        self.assertNotIn(b'PRIVATE-UI-TRACE', self.captured)
 
     def test_completed_terminal_does_not_prove_cancel_was_acknowledged(self):
         self.start('cancel-wrong-terminal'); self.send('/status\n/cancel\n')
