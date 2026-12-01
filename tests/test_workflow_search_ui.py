@@ -18,7 +18,7 @@ from test_routing import CATALOG, PLAN, POLICY, QUOTA
 from test_workflow_search import SERVER, RESULTS
 
 
-def open_backend(root, mode='normal'):
+def open_backend(root, mode='normal', *, search=None, plan=None):
     source = SERVER.replace('trace,catalog,quota,updates,mode=sys.argv[1:]',
         'trace,catalog,quota,updates,mode,barrier=sys.argv[1:]\nimport time\nfrom pathlib import Path')
     source = source.replace("elif method=='turn/interrupt': result={}",
@@ -34,8 +34,8 @@ def open_backend(root, mode='normal'):
         "  emit({'method':'turn/completed','params':{'threadId':'thread','turn':{'id':'turn','status':'completed'}}})")
     connection = runtime.NativeWorkflowConnection([sys.executable, '-u', '-c', source,
         str(root / 'trace'), json.dumps(CATALOG), json.dumps(QUOTA), '{}', mode, str(root / 'finish')], 1)
-    connection._configure_search('en.wikipedia.org', 'Wikipedia')
-    controller = runtime.WorkflowController(json.dumps(PLAN), CATALOG, POLICY, 'auto')
+    connection._configure_search(**(search or {'host': 'en.wikipedia.org', 'source': 'Wikipedia'}))
+    controller = runtime.WorkflowController(json.dumps(PLAN if plan is None else plan), CATALOG, POLICY, 'auto')
     host = connection.connect(controller, root, POLICY)
     host.configure_check(0, command='python3 --version', cwd=str(root))
     return connection, controller, host
@@ -270,12 +270,12 @@ class SearchUIUnitTests(unittest.TestCase):
 
 
 class SearchUIProcessTests(unittest.TestCase):
-    def start(self, mode='normal'):
+    def start(self, mode='normal', *, driver=DRIVER):
         directory = tempfile.TemporaryDirectory(); self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         repo = Path(runtime.__file__).parent
         env = dict(os.environ, PYTHONPATH=str(repo) + os.pathsep + str(repo / 'tests'))
-        self.process = subprocess.Popen([sys.executable, '-u', '-c', DRIVER, str(self.root), mode],
+        self.process = subprocess.Popen([sys.executable, '-u', '-c', driver, str(self.root), mode],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             env=env, bufsize=0, start_new_session=True)
         self.addCleanup(self.cleanup)

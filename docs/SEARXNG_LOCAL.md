@@ -74,3 +74,28 @@ docker start modelmate-searxng-tls
 The temporary configuration/certificates must remain present, and expired or
 replaced certificates require a new explicit trust selection. This is not a
 persistent installation or independent second-host release proof.
+
+
+## Bounded workflow UI verification
+
+After the standalone isolated lookup, the next opt-in command joins the fixed
+public search to one synthetic model work turn:
+
+```bash
+python3 verify.py --run-live --probe-workflow-search-ui MODEL \
+  --search-searxng https://127.0.0.1:8443 \
+  --search-ca-file /path/to/public-ca.pem
+```
+
+Use the public CA path from the local metadata file above. This command consumes
+subscription quota for at most one work turn and allows at most one lookup.
+The preview must show SearXNG, the exact host/query and CA fingerprint. Type
+/status while the proposal is pending, then explicitly confirm its displayed
+token or decline. Endpoint/CA changes invalidate consent; neither the model nor
+its tool arguments can choose trust or native permissions. Invalid configuration
+stops before account/model access. Reported model metadata may still be unknown.
+
+This selected-source workflow has offline evidence only so far; the earlier
+standalone lookup is not its live pass. Successful packet transport still does
+not prove that a model's claims are source-supported or complete G3. No new model
+turn or search was executed while preparing this verifier.

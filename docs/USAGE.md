@@ -1038,6 +1038,23 @@ prototype UI รุ่นใหม่จะแสดงชื่อ ข้อค
 live SearXNG, arbitrary-context privacy หรือ resume
 ไม่มีการเปิดค้นอัตโนมัติใน runtime CLI จากผล diagnostic นี้
 
+ตรวจ workflow UI กับ SearXNG ที่กำหนดเองได้ด้วย verifier เดิม:
+
+```bash
+python3 verify.py --run-live --probe-workflow-search-ui MODEL \
+  --search-searxng https://127.0.0.1:8443 \
+  --search-ca-file /path/to/public-ca.pem
+```
+
+คำสั่งนี้ใช้ quota ไม่เกินหนึ่ง work turn และส่งคำค้นสาธารณะตายตัวไม่เกินหนึ่งครั้ง
+เมื่อ preview แสดง source, host, query และ CA fingerprint ให้พิมพ์ `/status`
+ก่อน แล้วตรวจข้อมูลและ `/confirm-search TOKEN` หรือ `/decline-search TOKEN`
+ไม่เติมรหัสให้เอง คำสั่งเพิ่มงานหรือรับรองผลตรวจถูกปิดใน verifier
+CA/endpoint เปลี่ยนแล้วรหัสเดิมใช้ไม่ได้ โมเดลเลือกได้เฉพาะคำค้น ไม่ได้เลือก trust
+หากเป็น trusted HTTPS instance ที่ใช้ CA ระบบ ให้ละ `--search-ca-file`
+ตัวเลือกสองตัวนี้ใช้กับ live UI verifier เท่านั้น ไม่เปิด search ใน runtime CLI
+ยังรอผล live ของ workflow SearXNG และไม่แทน factual quality หรือ G3 ทั้งหมด
+
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 
 สถานะ instance ทดสอบบนเครื่องนี้และคำสั่งดูแลอยู่ใน [SEARXNG_LOCAL.md](SEARXNG_LOCAL.md)

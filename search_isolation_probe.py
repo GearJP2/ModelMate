@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 
-from modelmate import ProbeError, SEARCH_MOUNTS, _unique_json_object, read_workflow_confirmation, run_isolated_search, run_search_process, searxng_host, validate_search_ca, validate_search_packet, validate_search_worker_response
+from modelmate import ProbeError, SEARCH_MOUNTS, _unique_json_object, read_workflow_confirmation, run_isolated_search, run_search_process, searxng_host, read_search_ca, validate_search_packet, validate_search_worker_response
 
 
 CHILD = r"""
@@ -307,11 +307,7 @@ def live_searxng(origin, input_stream, output, *, ca_file=None):
         try:
             if host.split(':')[0] != '127.0.0.1':
                 raise ProbeError('Custom CA requires the explicit loopback test endpoint.')
-            descriptor = os.open(ca_file, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-            with os.fdopen(descriptor, 'rb') as stream:
-                if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                    raise ProbeError('CA input must be a regular public certificate file.')
-                certificate = validate_search_ca(stream.read(65537))
+            certificate = read_search_ca(ca_file)
         except (ProbeError, OSError, ValueError):
             return dict(status='unverified', reason='invalid_local_ca', scope='isolated_searxng_dns_tls_only',
                         g3Passed=False, modelTurnsRequested=0, searchLaunches=0)

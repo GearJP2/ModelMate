@@ -6044,3 +6044,52 @@ These edits are documentation-only: git diff --check passed; the prior 923-test
 result remains separate and was not rerun. Next eligible work is explicit private
 workflow/provenance integration and its independent failure/source-use evidence,
 with automatic private-search activation still off.
+
+
+### P13 SearXNG workflow/CA bridge and bounded UI verifier (2026-12-01)
+
+Internal _configure_search now accepts an optional validated public CA only for
+SearXNG on literal loopback. Existing four-field stream configuration remains
+compatible; trust is a separate controller-only byte snapshot. Pending UI consent
+captures source/endpoint/CA and displays its fingerprint. Confirmation rejects a
+changed configuration; an in-flight change signals cancellation and discards the
+result. The collecting thread receives the confirmed CA, never a model-selected
+file or trust field. Dedicated-stream consent displays and uses the same snapshot.
+Read-only bounded/no-follow CA file loading is shared from the single runtime,
+replacing duplicate diagnostic reads without changing the standalone default.
+
+The existing verify.py UI mode accepts --search-searxng HTTPS_ORIGIN and optional
+--search-ca-file only with --run-live --probe-workflow-search-ui. It validates the
+configuration before account/model access, checks the preview against the exact
+source/host/query/CA snapshot, and reuses the fixed synthetic private context,
+one requested turn, one public query, launcher-payload/source-reply/fixture and
+other-tool-activity tripwires. Without the new flags it retains Wikipedia behavior.
+Default-off runtime activation, native sandbox policy, permission separation,
+correction counters and independent verification remain unchanged.
+
+Fifteen new tests in test_workflow_searxng.py and test_workflow_searxng_probe.py
+exercise fake App Server plus real input/output pipes. Coverage includes one
+bound CA/source/query handoff into the actual launcher setup, private marker
+exclusion from worker JSON, unchanged fixture, source injection remaining data,
+replay/undisplayed/declined consent, model-supplied host/trust rejection, pending
+and in-flight trust changes, dedicated streams, in-flight cancellation, EOF and
+invalid CA/origin before any account/model request. Shared Wikipedia tests remain
+included. All account/model and HTTP responses are synthetic; no live inference
+or search was run to make these tests pass.
+
+Targeted command:
+`PYTHONPATH=tests python3 -m unittest test_workflow_searxng test_workflow_searxng_probe test_workflow_search_ui test_workflow_search test_workflow_search_probe test_workflow_search_ui_probe test_search_ca test_search_isolation_probe -q`
+passed 104 tests in 11.825s. Full offline discovery passed all 938 tests in
+112.371s, with no skips. Compilation, verifier --help and git diff --check passed.
+Prepared hashes:
+
+- Runtime: `cb653b198607e14a0d7844883874a3f5794cae514d88d28ce8b5b3cfcee08e30`.
+- Verifier: `6e7153d906207c6253e9ad3e07fad33038da64aecfe427d82c2b9265512d1540`.
+- Standalone diagnostic: `d2322b8c47f9a1f31a49adce7e363e07dc4445f2a537ca891bfd5c7e03499f74`.
+
+This is MOCK_VERIFIED integration/preparation, not a transfer of the earlier
+standalone SearXNG or Wikipedia workflow live results to the new path. The next
+eligible evidence is the explicit user-run SearXNG UI command. Full private-context
+isolation/injection/lifecycle coverage, factual source-use quality, automatic
+activation, resume and G3 remain open. g3Passed remains false even if every
+bounded transport/UI check passes; no model claim can grant verification.

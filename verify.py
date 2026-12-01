@@ -23,7 +23,7 @@ from modelmate import (Connection, ProbeError, inspect, ensure_quota, refresh_qu
                        select_model, LiveChatConnection, ChatShell, SessionStore, THREAD_SOURCE_KINDS, NativeWorkflowConnection, WorkflowController, diagnostic_code,
                        RecheckRecoveryConnection, validate_recheck_ledger, workflow_saved_evidence,
                        native_permissions_confirmed, native_thread_options, correlated_turn_id, read_recovery_thread,
-                       observed_command_matches)
+                       observed_command_matches, searxng_host, read_search_ca)
 from search_isolation_probe import probe_socket_creation
 
 
@@ -113,8 +113,8 @@ class WorkflowSearchVerificationConnection(NativeWorkflowConnection):
                 raise ProbeError('Search source framing was not observed.')
             runtime = sys.modules[NativeWorkflowConnection.__module__]
             packet = runtime.validate_search_packet(json.loads(items[0]['text'][len(prefix):]))
-            if (packet['query'] != WORKFLOW_SEARCH_QUERY or packet['source'] != 'Wikipedia'
-                    or packet['host'] != 'en.wikipedia.org' or not packet['results']):
+            if (packet['query'] != WORKFLOW_SEARCH_QUERY or packet['source'] != self._search_config[1]
+                    or packet['host'] != self._search_config[0] or not packet['results']):
                 raise ProbeError('Unexpected source packet; no probe pass.')
             returned = True
         super().send(message)
@@ -140,7 +140,14 @@ class WorkflowSearchProbeShell(ChatShell):
         super().show_search()
         pending = self.connection._search_pending
         if pending is not None and pending['shown'] and pending['query'] == WORKFLOW_SEARCH_QUERY:
-            self.preview_displayed = True
+            host, source = self.connection._search_config[:2]
+            certificate = self.connection._search_ca
+            preview = dict(host=host, source=source, query=WORKFLOW_SEARCH_QUERY)
+            if certificate is not None:
+                preview['caSha256'] = hashlib.sha256(certificate).hexdigest()
+            if (json.loads(pending['preview']) == preview
+                    and pending['search_config'] == (host, source, certificate)):
+                self.preview_displayed = True
 
     def line(self, line):
         try:
@@ -158,7 +165,8 @@ class WorkflowSearchProbeShell(ChatShell):
                 return
             if (pending is not None and pending['shown'] and args[1] == pending['token']
                     and time.monotonic() < pending['deadline']
-                    and self.connection._search_current(pending['binding'])):
+                    and self.connection._search_current(pending['binding'])
+                    and pending['search_config'] == (*self.connection._search_config[:2], self.connection._search_ca)):
                 self.confirmed = True
         super().line(line)
         if args == ['/status'] and self.preview_displayed and pending is not None and pending['shown']:
@@ -172,7 +180,7 @@ class WorkflowSearchProbeShell(ChatShell):
             self.cancel(exit_after=True)
 
 
-def probe_workflow_search(model, timeout, input_stream, output, *, ui=False):
+def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, searxng=None, ca_file=None):
     """One work turn and at most one isolated lookup; exact confirmation remains interactive."""
     runtime = sys.modules[NativeWorkflowConnection.__module__]
     directory = Path(tempfile.mkdtemp(prefix='modelmate-workflow-search-'))
@@ -189,6 +197,11 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False):
               'Not full G3, factual briefing quality, arbitrary private-context isolation, all tools, resume or cleanup.')
     if ui:
         result['scope'] += ' Real runtime UI preview/status/exact confirmation; not the full live cancellation matrix.'
+    source = 'SearXNG' if searxng is not None else 'Wikipedia'
+    search_host, certificate = 'en.wikipedia.org', None
+    if searxng is not None:
+        result['searchSource'] = source
+        result['scope'] = result['scope'].replace('Wikipedia', 'SearXNG')
     plan = {'version': 1, 'goal': 'Synthetic private workflow context: ' + private,
         'clarifications': [], 'success_criteria': ['Independent source verification remains required.'],
         'steps': [{'kind': 'implement', 'objective': 'Call modelmate_search exactly once with query '
@@ -208,6 +221,16 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False):
     original = runtime.run_search_process
     original_shell = runtime.ChatShell
     try:
+        result['probeStage'] = 'search_configuration'
+        if (searxng is not None or ca_file is not None) and not ui or ca_file is not None and searxng is None:
+            raise ProbeError('SearXNG selection requires the explicit UI verifier.')
+        if searxng is not None:
+            search_host = searxng_host(searxng)
+        if ca_file is not None:
+            if search_host.split(':')[0] != '127.0.0.1':
+                raise ProbeError('Custom search CA requires the explicit loopback test endpoint.')
+            certificate = read_search_ca(ca_file)
+            result['customCaSha256'] = hashlib.sha256(certificate).hexdigest()
         result['probeStage'] = 'host_preflight'
         if (not Path('/usr/bin/bwrap').is_file()
                 or any(not Path(path).exists() for path, _ in runtime.SEARCH_MOUNTS)):
@@ -220,7 +243,8 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False):
         result['probeStage'] = 'connect'
         connection = WorkflowSearchVerificationConnection(command, timeout)
         if ui:
-            connection._configure_search('en.wikipedia.org', 'Wikipedia')
+            connection._configure_search(search_host, source,
+                **({'ca_certificate': certificate} if certificate is not None else {}))
         else:
             preview = SearchProbeOutput(output)
             reader = SearchProbeInput(input_stream, preview, lambda: connection.host is not None
@@ -229,7 +253,7 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False):
         controller = WorkflowController(json.dumps(plan), catalog, policy, 'auto')
         store = SessionStore(project, directory / 'state')
         host = connection.connect(controller, project, policy, store=store); host.timeout = timeout
-        expected = dict(version=1, source='Wikipedia', host='en.wikipedia.org', query=WORKFLOW_SEARCH_QUERY)
+        expected = dict(version=1, source=source, host=search_host, query=WORKFLOW_SEARCH_QUERY)
         def collect(arguments, content, **kwargs):
             nonlocal launches, checked_payload
             if launches or reader is None or not reader.confirmed:
@@ -2161,6 +2185,10 @@ def main():
                         help='one synthetic work turn and one fixed public Wikipedia lookup after exact SEARCH confirmation; scratch retained')
     parser.add_argument('--probe-workflow-search-ui', metavar='MODEL',
                         help='one synthetic work turn through runtime UI; enter /status then confirm one fixed public query; scratch retained')
+    parser.add_argument('--search-searxng', metavar='HTTPS_ORIGIN',
+                        help='select a trusted JSON-enabled endpoint for --probe-workflow-search-ui only')
+    parser.add_argument('--search-ca-file', metavar='PUBLIC_PEM_CA',
+                        help='explicit loopback CA for --search-searxng; no system trust change')
     parser.add_argument('--probe-workflow-resume', metavar='MODEL',
                         help='two synthetic durable workflow turns across reconnect; scratch/thread retained')
     parser.add_argument('--probe-rechecks', metavar='MODEL',
@@ -2189,6 +2217,11 @@ def main():
                         help='resume-only recovery of a missing work turn ID on a completed workflow probe copy; no new turns')
     parser.add_argument('--timeout', type=float, default=120, help='RPC/turn timeout in seconds')
     args = parser.parse_args()
+    if (args.search_searxng is not None or args.search_ca_file is not None) and not (args.run_live and args.probe_workflow_search_ui):
+        parser.error('search endpoint/CA selection requires --run-live --probe-workflow-search-ui')
+    if args.search_ca_file is not None and args.search_searxng is None:
+        parser.error('--search-ca-file requires --search-searxng')
+
     if args.terminate_recheck_server and not (args.run_live and args.probe_rechecks
             and args.runtime_shared_recheck and args.stop_retained_recheck):
         parser.error('--terminate-recheck-server requires --run-live, --probe-rechecks, '
@@ -2236,7 +2269,12 @@ def main():
     connection = None
     try:
         if args.probe_workflow_search_ui:
-            result = probe_workflow_search(args.probe_workflow_search_ui, args.timeout, sys.stdin, sys.stderr, ui=True)
+            options = {'ui': True}
+            if args.search_searxng is not None:
+                options['searxng'] = args.search_searxng
+            if args.search_ca_file is not None:
+                options['ca_file'] = args.search_ca_file
+            result = probe_workflow_search(args.probe_workflow_search_ui, args.timeout, sys.stdin, sys.stderr, **options)
             print(json.dumps(result, indent=2))
             return 0 if all(result.get(key) == 'passed' for key in WORKFLOW_SEARCH_UI_KEYS) else 1
         if args.probe_workflow_search:

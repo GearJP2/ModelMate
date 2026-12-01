@@ -3916,7 +3916,7 @@ class NativeWorkflowConnection(Connection):
         self.experimental_tool_approvals = False
         self._native_tool, self._approval_previews = None, {}
         self._search_config, self._search_seen, self._search_pending = None, set(), None
-        self._search_running = self._search_output = None
+        self._search_running = self._search_output = self._search_ca = None
         self._recheck_server = self._recheck_endpoint = self._shared_recheck_operation = None
         self._closed = False
         self.measure_quota = False
@@ -3925,7 +3925,7 @@ class NativeWorkflowConnection(Connection):
         self._measured_turns = {}
         self._work_turn_measurements = []
 
-    def _configure_search(self, host, source, confirmation=None, output=None):
+    def _configure_search(self, host, source, confirmation=None, output=None, *, ca_certificate=None):
         """Internal prototype only; no CLI activation until the remaining G3 gates pass."""
         if (self._closed or self.websocket is not None or self.host is not None
                 or self.thread_id is not None or self._search_config is not None):
@@ -3933,6 +3933,11 @@ class NativeWorkflowConnection(Connection):
         validate_search_packet(dict(version=1, source=source, host=host, query='preview', results=[]))
         if (confirmation is None) != (output is None):
             raise ProbeError('Select dedicated search confirmation streams or the event-loop UI, not both.')
+        if ca_certificate is not None:
+            if source != 'SearXNG' or host.split(':')[0] != '127.0.0.1':
+                raise ProbeError('Custom search CA requires an explicit loopback SearXNG endpoint.')
+            validate_search_ca(ca_certificate)
+        self._search_ca = ca_certificate
         self._search_config = (host, source, confirmation, output)
 
     def workflow_measurements(self, *, include_quota=True):
@@ -4345,7 +4350,8 @@ class NativeWorkflowConnection(Connection):
         running = self._search_running
         if running is None:
             return
-        if not self._search_current(running['binding']):
+        if (not self._search_current(running['binding'])
+                or running['search_config'] != (*self._search_config[:2], self._search_ca)):
             running['cancel'].set()
         if running['thread'].is_alive():
             return
@@ -4368,18 +4374,20 @@ class NativeWorkflowConnection(Connection):
             raise ProbeError('Invalid or expired search confirmation token.')
         self._search_pending = None  # Consent and unknown outcomes are single-use; never replay.
         if not (approve and pending['shown'] and time.monotonic() < pending['deadline']
-                and self._search_current(pending['binding'])):
+                and self._search_current(pending['binding'])
+                and pending['search_config'] == (*self._search_config[:2], self._search_ca)):
             return self._send_search_reply(pending['request_id'])
         import threading
-        host, source = self._search_config[:2]
+        host, source, certificate = pending['search_config']
         query = pending['query']
         running = dict(request_id=pending['request_id'], binding=pending['binding'],
-                       cancel=threading.Event(), packet=None)
+                       cancel=threading.Event(), packet=None, search_config=pending['search_config'])
 
         def collect():
             # Only public query transport runs here; controller and RPC stay on the owning thread.
             try:
-                results = run_isolated_search(query, host, source, cancelled=running['cancel'].is_set)
+                results = run_isolated_search(query, host, source, cancelled=running['cancel'].is_set,
+                    **({'ca_certificate': certificate} if certificate is not None else {}))
                 running['packet'] = validate_search_packet(dict(version=1, source=source,
                     host=host, query=query, results=results))
             except Exception:
@@ -4437,17 +4445,22 @@ class NativeWorkflowConnection(Connection):
                 raise ProbeError('Unsupported or inactive workflow search request.')
             host, source, confirmation, output = self._search_config
             validate_search_packet(dict(version=1, source=source, host=host, query=arguments['query'], results=[]))
+            search_config = (host, source, self._search_ca)
             if confirmation is None:
                 import secrets
+                preview = dict(source=source, host=host, query=arguments['query'])
+                if self._search_ca is not None:
+                    preview['caSha256'] = hashlib.sha256(self._search_ca).hexdigest()
                 self._search_pending = dict(request_id=request_id, binding=binding, query=arguments['query'],
                     token=secrets.token_hex(16), shown=False, deadline=self.host._deadline,
-                    preview=json.dumps(dict(source=source, host=host, query=arguments['query']), ensure_ascii=True))
+                    search_config=search_config, preview=json.dumps(preview, ensure_ascii=True))
                 return
             packet_output = io.StringIO()
             status = run_isolated_confirmed_search(confirmation, output, host, source,
                 proposed_query=arguments['query'], json_output=packet_output,
-                request_guard=lambda: self._search_current(binding))
-            if status == 0 and self._search_current(binding):
+                request_guard=lambda: self._search_current(binding) and search_config == (*self._search_config[:2], self._search_ca),
+                **({'ca_certificate': self._search_ca} if self._search_ca is not None else {}))
+            if status == 0 and self._search_current(binding) and search_config == (*self._search_config[:2], self._search_ca):
                 packet = json.loads(packet_output.getvalue())
                 validate_search_packet(packet)
         except (ProbeError, OSError, ValueError, TypeError, KeyError):
@@ -6356,6 +6369,16 @@ def validate_search_ca(certificate):
     return certificate
 
 
+def read_search_ca(path):
+    """Snapshot one explicit public CA without following links or blocking on a FIFO."""
+    import stat
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(descriptor, 'rb') as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ProbeError('CA input must be a regular public certificate file.')
+        return validate_search_ca(stream.read(65537))
+
+
 def run_isolated_search(query, host, source, *, cancelled=None, ca_certificate=None):
     """Internal launcher for an already-confirmed public query; not exposed by the CLI."""
     request = dict(version=1, source=source, host=host, query=query)
@@ -6403,12 +6426,19 @@ def run_isolated_search(query, host, source, *, cancelled=None, ca_certificate=N
 
 
 def run_isolated_confirmed_search(input_stream, output, host, source, *, json_output=None, proposed_query=None,
-                                  request_guard=None):
+                                  request_guard=None, ca_certificate=None):
     validate_search_packet(dict(version=1, source=source, host=host, query='preview', results=[]))
+    if ca_certificate is not None:
+        if source != 'SearXNG' or host.split(':')[0] != '127.0.0.1':
+            raise ProbeError('Custom search CA requires an explicit loopback SearXNG endpoint.')
+        validate_search_ca(ca_certificate)
+        output.write('Explicit local CA SHA-256 (PEM): ' + hashlib.sha256(ca_certificate).hexdigest() + '\n')
+        output.flush()
     def search(query):
         if request_guard is not None and not request_guard():
             raise ProbeError('Search request expired before launch; no retry.')
-        return run_isolated_search(query, host, source)
+        return run_isolated_search(query, host, source,
+            **({'ca_certificate': ca_certificate} if ca_certificate is not None else {}))
     return run_confirmed_search(input_stream, output, host, source,
         search, json_output=json_output,
         proposed_query=proposed_query)

@@ -66,12 +66,12 @@ class WorkflowSearchUIProbeTests(unittest.TestCase):
         self.until(b'UI_RESULT ')
         return ui_tests.SearchUIProcessTests.finish(self)
 
-    def launch(self, mode='normal'):
+    def launch(self, mode='normal', *, driver=DRIVER):
         directory = tempfile.TemporaryDirectory(); self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         repo = Path(runtime.__file__).parent
         env = dict(os.environ, PYTHONPATH=str(repo) + os.pathsep + str(repo / 'tests'))
-        self.process = subprocess.Popen([sys.executable, '-u', '-c', DRIVER, str(self.root), mode],
+        self.process = subprocess.Popen([sys.executable, '-u', '-c', driver, str(self.root), mode],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             env=env, bufsize=0, start_new_session=True)
         self.addCleanup(self.cleanup)

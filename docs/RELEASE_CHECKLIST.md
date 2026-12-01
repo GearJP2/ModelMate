@@ -430,3 +430,24 @@ No replay was performed to record the report. Next eligible work is private
 workflow/provenance integration for this source with independent injection,
 denial/cancellation and source-use quality evidence; automatic activation remains
 off and the other release dependencies stay open.
+
+## Configured SearXNG workflow bridge — 2026-12-01
+
+Configured SearXNG workflow bridge and bounded verifier (2026-12-01),
+MOCK_VERIFIED: internal configuration now snapshots the controller-selected
+endpoint/source and optional validated loopback CA. UI previews include the CA
+fingerprint; consent and in-flight replies are invalidated if endpoint/trust
+changes. The model still supplies query only and cannot choose hosts or trust.
+Dedicated streams and event-loop paths pass the same approved CA to the existing
+isolated launcher; no private context or CA bytes enter its JSON query packet.
+Default handshake/activation and native tool/model permission policies stay intact.
+
+The existing --probe-workflow-search-ui verifier now accepts --search-searxng and
+--search-ca-file only with explicit --run-live. Configuration/CA validation occurs
+before account/model access, and one-turn/one-query/source-framing/private-fixture
+tripwires are shared. CA preview is checked against the exact configured trust
+snapshot. Read-only public CA loading is shared by runtime and diagnostics.
+Fifteen new offline tests cover SearXNG UI, dedicated consent, trust changes,
+injection, decline/EOF/cancel and pre-account configuration failures. The selected
+SearXNG workflow path has not been run live. Next eligible evidence is the user's
+bounded UI verifier command; this does not complete source-use quality or full G3.
