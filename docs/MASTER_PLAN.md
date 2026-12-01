@@ -1300,6 +1300,21 @@ mandatory in the prototype. More positive lookup repetitions cannot close these
 gaps; next eligible implementation/evidence must address a named boundary in
 that audit, with G3/A4/default activation still gated.
 
+2026-12-02 search-resume capability inspection (P13/P12 dependency): installed
+`codex-cli 0.172.0` successfully generated the experimental App Server JSON
+schemas locally, without an account request or inference. ThreadStartParams
+has dynamicTools; ThreadResumeParams has no dynamicTools. Neither the Thread
+shape in ThreadReadResponse nor ThreadResumeResponse reports tool registration.
+This does not prove registrations are lost or retained across resume. Before
+implementing configured search resume, obtain supported persistence/registration
+semantics and bounded evidence for the existing thread, without replaying its
+turn. Current `NativeWorkflowConnection.resume` deliberately rejects configured
+search before inspection/attachment; the existing workflow-search regression
+checks that guard. Do not remove it based only on the start schema or invent a
+replacement thread/turn to simulate resume. Fresh consent, retired pending
+tokens and unknown-outcome preservation remain required. This is a precise
+capability/evidence dependency, not a new live gate pass or runtime change.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

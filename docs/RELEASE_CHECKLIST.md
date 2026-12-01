@@ -38,6 +38,16 @@ user-run commands and sanitized versioned evidence. Repeating the already-passed
 positive lookup cannot close these gaps. G3/A4 and default automatic search stay
 open; historical evidence retains its original hashes and limitations.
 
+Search-resume dependency inspected on 2026-12-02: the installed Codex 0.172.0
+experimental schemas expose dynamicTools on ThreadStartParams, not
+ThreadResumeParams. Thread read/resume responses do not expose a registered-tool
+list. Local schema generation made no account/model request. Absence of a resume
+parameter alone does not establish whether an existing thread retains tools;
+supported persistence semantics and bounded existing-thread evidence are needed
+before removing the configured-search resume guard. Creating a replacement
+thread/turn, replaying a query or restoring a consumed consent token would not
+satisfy resume. The current guard remains in place with its existing regression.
+
 ## Requirement coverage audit
 
 This is a map of implementation evidence and outstanding work, not a passed
