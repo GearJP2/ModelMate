@@ -1053,7 +1053,9 @@ python3 verify.py --run-live --probe-workflow-search-ui MODEL \
 CA/endpoint เปลี่ยนแล้วรหัสเดิมใช้ไม่ได้ โมเดลเลือกได้เฉพาะคำค้น ไม่ได้เลือก trust
 หากเป็น trusted HTTPS instance ที่ใช้ CA ระบบ ให้ละ `--search-ca-file`
 ตัวเลือกสองตัวนี้ใช้กับ live UI verifier เท่านั้น ไม่เปิด search ใน runtime CLI
-ยังรอผล live ของ workflow SearXNG และไม่แทน factual quality หรือ G3 ทั้งหมด
+ผล user-run วันที่ 2026-12-01 ผ่านสิบ scoped checks ของ workflow SearXNG แล้ว
+UI แสดง candidates และโมเดลอ้าง URL แรกได้ โดยยังไม่ตรวจ factual quality
+หรือผ่าน G3 ทั้งหมด ตาม hash และข้อจำกัดใน VERIFICATION.md
 
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 

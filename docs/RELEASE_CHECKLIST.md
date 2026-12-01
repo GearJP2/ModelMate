@@ -8,7 +8,7 @@ for the particular path, client version and platform being shipped. See
 | --- | --- | --- |
 | G1 account and dispatch | Live metadata-only catalog preview, requested-model paths, context recall and scoped resume | Reported dispatch telemetry is incomplete. |
 | G2 permissions and lifecycle | Scoped live native workflow denial, interruption, metadata inspection, recheck recovery, scoped deletion and attached runtime-owned STOP after recheck client loss. On 2026-11-28 the current bounded command and patch verifiers each passed all seven accept/deny checks, including durable decisions and single-use confirmation. | Broader live cancellation/failure paths, server/process-loss recovery and interactive CLI timing remain. The bounded command/patch results do not complete G2. |
-| G3 private search | User-run isolated Wikipedia DNS/TLS and 23 synthetic boundary/lifecycle checks passed at their recorded hashes. On 2026-11-29 the bounded workflow-search verifier also passed all seven query-consent/payload/result checks, with one requested work turn and one search launch. On 2026-11-30 all ten bounded UI checks passed, including preview, status while pending and exact confirmation. | In-flight cancellation still has offline evidence only. The assistant failed to cite a URL despite a validated parent source send; retained metadata now confirms server receipt for that turn; model consumption and factual quality remain unverified. Automatic activation, arbitrary-context privacy coverage, broader SearXNG workflow integration and full G3 remain open. A loopback-only local SearXNG bootstrap is running as of 2026-12-01; its explicit-CA HTTPS isolated JSON lookup passed on 2026-12-01. Broader integration remains open. The earlier restricted agent profile denied sockets. Hosted search stays disabled in work threads. |
+| G3 private search | Isolated Wikipedia and 23 synthetic boundary/lifecycle checks passed at recorded hashes. Bounded Wikipedia workflow/UI passes remain scoped. On 2026-12-01 the local explicit-CA SearXNG isolated lookup and all ten SearXNG workflow UI checks passed; candidate display and citation of the first URL were observed. | Live negative/cancellation/failure matrix, arbitrary private-context isolation, claim/source accuracy, resume and full G3 remain open. Earlier Wikipedia citation failure remains historical; the successful SearXNG citation is not factual verification. Actual dispatch stays unreported. Hosted search and default automatic activation remain disabled. |
 | G4 quota and billing | Offline admission and explicit recovery from exhausted or unknown quota. Live telemetry with observed account windows | Live exhausted/unknown admission paths and version-specific billing guarantees. |
 | G5 evaluation | Scored C1, C3, A1 and the two-step economy pilot. Three checkpoint display pairs graded with original and format-repaired outcomes. C2 CLI authoring, C4 parser-refactor, C5 JSON-migration, C6 concurrent-writer, C7 cleanup-review, C8 two-phase clarification, A2 project-planning and A3 installation-documentation fixtures/checkers are prepared with offline evidence only. | Run the prepared pairs with independent review, expand real/held-out task coverage and establish a defensible quota signal before estimating savings or enabling the trial rule by default. |
 | R13 installation | Standalone runtime on WSL2 with Python 3.11 and 3.12, including installation into a path containing spaces | Independent clean installation on a second environment and release packaging after required gates pass. |
@@ -451,3 +451,22 @@ Fifteen new offline tests cover SearXNG UI, dedicated consent, trust changes,
 injection, decline/EOF/cancel and pre-account configuration failures. The selected
 SearXNG workflow path has not been run live. Next eligible evidence is the user's
 bounded UI verifier command; this does not complete source-use quality or full G3.
+
+## SearXNG workflow UI — user-run result 2026-12-01
+
+SearXNG workflow UI user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime cb653b19, verifier 6e7153d9 and diagnostic d2322b8c, all ten bounded
+transport/UI checks passed with the explicit local CA fingerprint c5b9843c.
+The UI refused confirmation before /status; the user then inspected status and
+confirmed the same current proposal. One work turn, one request/lookup, completed
+terminal and UI exit 0 were reported, with no other observed tool activity.
+The controller displayed five unverified candidates; the assistant cited the
+first returned URL and retained the independent-verification caveat. The private
+fixture was unchanged and the workflow stayed CHECKING with its manual check
+pending. This establishes bounded citation presence for this run, not claim/source
+support or the quality of a factual briefing. reportedModels stays null and
+scratch/native thread remain retained. g3Passed is false, and default activation
+is unchanged. No replay was performed to record the evidence.
+Next eligible work is independently verified decline/cancellation/failure coverage
+and broader private-context/source-use evaluation; do not repeat this happy path
+to infer those properties or call G3 complete.

@@ -215,7 +215,7 @@ Session grant ที่ขยายสิทธิ์ต้องชัดเจ
 | P10 | Workflow / checks / correction limit | P07, P09 | IN_PROGRESS: explicit-plan command-check happy path user LIVE_VERIFIED; broader permission/recovery gates pending | จำเป็น |
 | P11 | Local session persistence | P02 | MOCK_VERIFIED: storage API และ manual live checkpoints | ตรวจ data loss/privacy |
 | P12 | Resume / cancel / delete | P10, P11 | IN_PROGRESS: manual resume and synthetic tool recheck happy paths scoped LIVE_VERIFIED; native workflow cancellation scoped LIVE_VERIFIED; synthetic two-root scoped cleanup LIVE_VERIFIED | จำเป็น |
-| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; UI preview/status/consent scoped LIVE_VERIFIED; isolated local SearXNG scoped LIVE_VERIFIED; cancellation MOCK_VERIFIED; source-use quality and broader G3 open; hosted search remains disabled | จำเป็น |
+| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; UI preview/status/consent scoped LIVE_VERIFIED; isolated local SearXNG and SearXNG workflow UI scoped LIVE_VERIFIED; cancellation MOCK_VERIFIED; source-use quality and broader G3 open; hosted search remains disabled | จำเป็น |
 | P14 | Metrics และรายงาน | P10, P11 | IN_PROGRESS: local session elapsed/attempts/requested selections MOCK_VERIFIED; usage/backend telemetry unknown | ไม่จำเป็นถ้าไม่แตะ policy |
 | P15 | ติดตั้งและเอกสารผู้ใช้ | P08, P12, P14 | IN_PROGRESS: standalone install/help/preview/alias MOCK_VERIFIED; full release guide follows remaining gates | ตรวจคำกล่าวอ้าง |
 | P16 | End-to-end / evaluation / release | P01–P15 | IN_PROGRESS: scoped evaluation pilots and requirement coverage audit; release dependencies/gates remain open | จำเป็น |
@@ -1085,6 +1085,23 @@ Fifteen new offline tests cover SearXNG UI, dedicated consent, trust changes,
 injection, decline/EOF/cancel and pre-account configuration failures. The selected
 SearXNG workflow path has not been run live. Next eligible evidence is the user's
 bounded UI verifier command; this does not complete source-use quality or full G3.
+
+SearXNG workflow UI user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime cb653b19, verifier 6e7153d9 and diagnostic d2322b8c, all ten bounded
+transport/UI checks passed with the explicit local CA fingerprint c5b9843c.
+The UI refused confirmation before /status; the user then inspected status and
+confirmed the same current proposal. One work turn, one request/lookup, completed
+terminal and UI exit 0 were reported, with no other observed tool activity.
+The controller displayed five unverified candidates; the assistant cited the
+first returned URL and retained the independent-verification caveat. The private
+fixture was unchanged and the workflow stayed CHECKING with its manual check
+pending. This establishes bounded citation presence for this run, not claim/source
+support or the quality of a factual briefing. reportedModels stays null and
+scratch/native thread remain retained. g3Passed is false, and default activation
+is unchanged. No replay was performed to record the evidence.
+Next eligible work is independently verified decline/cancellation/failure coverage
+and broader private-context/source-use evaluation; do not repeat this happy path
+to infer those properties or call G3 complete.
 
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;

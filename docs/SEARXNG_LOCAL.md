@@ -95,7 +95,11 @@ token or decline. Endpoint/CA changes invalidate consent; neither the model nor
 its tool arguments can choose trust or native permissions. Invalid configuration
 stops before account/model access. Reported model metadata may still be unknown.
 
-This selected-source workflow has offline evidence only so far; the earlier
-standalone lookup is not its live pass. Successful packet transport still does
-not prove that a model's claims are source-supported or complete G3. No new model
-turn or search was executed while preparing this verifier.
+On 2026-12-01 the user ran this selected-source workflow at runtime cb653b19,
+verifier 6e7153d9 and diagnostic d2322b8c. All ten scoped checks passed with one
+work turn and one lookup. The UI enforced status-before-confirmation, displayed
+five unverified candidates, and the assistant cited the first returned URL.
+The manual check stayed pending and no automatic verification was created.
+This is scoped live UI/transport and citation-presence evidence, not source/claim
+accuracy, the full negative/cancellation matrix, arbitrary private-context
+isolation or complete G3. No new turn/search was executed to record the result.

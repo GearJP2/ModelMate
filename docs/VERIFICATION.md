@@ -6093,3 +6093,44 @@ eligible evidence is the explicit user-run SearXNG UI command. Full private-cont
 isolation/injection/lifecycle coverage, factual source-use quality, automatic
 activation, resume and G3 remain open. g3Passed remains false even if every
 bounded transport/UI check passes; no model claim can grant verification.
+
+
+### P13 configured SearXNG workflow UI — user-run live result (2026-12-01)
+
+The user ran the prepared --probe-workflow-search-ui command with an explicit
+SearXNG origin and local public CA. The supplied report marks all ten fields
+passed: searchRequestObserved, queryOnlyWorkerPayload, noLookupBeforeConsent,
+resultReturnedAsData, noAutomaticVerification, privateFixtureUnchanged,
+terminalObserved, searchPreviewDisplayed, inputResponsive and
+uiConfirmationObserved. searchSource is SearXNG. The exact hashes match checkout:
+
+- Runtime: `cb653b198607e14a0d7844883874a3f5794cae514d88d28ce8b5b3cfcee08e30`.
+- Verifier: `6e7153d906207c6253e9ad3e07fad33038da64aecfe427d82c2b9265512d1540`.
+- Diagnostic: `d2322b8c47f9a1f31a49adce7e363e07dc4445f2a537ca891bfd5c7e03499f74`.
+- CA PEM: `c5b9843c09fc4e771aba8b9b341c323e32e4e3a65adb2be5ddbe1d62e91cf2ae`.
+
+The preview showed the fixed source/host/query and matching CA fingerprint.
+The first confirmation was refused because /status had not yet been entered.
+After /status, fresh current confirmation was accepted. Counters remained one
+requested model turn at low effort, one observed search request and one lookup;
+this is not a hidden retry. queryConfirmed was true, terminal completed, UI exit
+0 and probeStage finished. No other tool activity was observed. The fixture was
+unchanged; the workflow remained CHECKING with the independent manual criterion
+pending, rather than DONE. reportedModels is null; g3Passed false and scratch/
+nativeThreadRetained true. No cleanup or actual model dispatch is inferred.
+
+Five source candidates were visibly rendered by the controller as unverified
+data. The assistant's final text cited the first candidate URL and explicitly
+left source verification independent. This is direct user-supplied evidence of
+citation presence for this bounded result; it does not establish claim/source
+support, a complete factual briefing, reliability across repeated runs or a
+quality improvement over another model. The earlier Wikipedia citation failure
+remains a separate recorded outcome. The ten transport/UI check verdicts alone
+must not be promoted into source accuracy or full G3 completion.
+
+No model/search was replayed. Only sanitized hashes, counts and statuses were
+committed, excluding the private marker, confirmation token, raw result excerpts,
+native IDs and temporary local paths. Documentation-only updates pass
+git diff --check; the previous 938-test offline run was not repeated. Next
+eligible work is independent negative/decline/cancellation/failure evidence and
+broader private-context/source-use evaluation, with automatic activation off.
