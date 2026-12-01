@@ -1315,6 +1315,21 @@ replacement thread/turn to simulate resume. Fresh consent, retired pending
 tokens and unknown-outcome preservation remain required. This is a precise
 capability/evidence dependency, not a new live gate pass or runtime change.
 
+2026-12-02 upstream resume semantics follow-up: the version-pinned
+[Codex 0.172.0 session initialization](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/core/src/session/session.rs#L1575)
+restores persisted dynamic tools from resumed history and uses that catalog
+when runtime tools are empty. Its dynamic_tools accessor reads the resulting
+session configuration (same file, line 649). This resolves the source-level
+persistence question left by schema inspection; it is not an observed installed
+binary or ModelMate live resume result. No source was executed, local thread
+read, account request or inference performed. The existing configured-search
+resume guard is unchanged. Next eligible P13/P12 implementation is an internal
+resume path using the existing terminal/history reconciliation, fresh explicit
+search configuration and fresh consent, with regressions for unknown active
+turns, stale tokens, changed destinations/trust and zero turn/query replay.
+No new thread or dynamicTools resume parameter is implied by this evidence;
+production/default activation and full G3 remain gated.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

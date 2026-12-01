@@ -48,6 +48,14 @@ before removing the configured-search resume guard. Creating a replacement
 thread/turn, replaying a query or restoring a consumed consent token would not
 satisfy resume. The current guard remains in place with its existing regression.
 
+Follow-up source evidence: [Codex 0.172.0 session initialization](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/core/src/session/session.rs#L1575)
+restores saved dynamic tools for resumed history when no runtime catalog is
+provided. The accessor in that file (line 649) reads the effective catalog.
+This answers the persistence question at source level, superseding that part
+of the dependency above. ModelMate's configured resume path and its fresh-consent/
+unknown-outcome regressions still need implementation, followed by bounded live
+evidence. Upstream inspection does not pass a ModelMate live gate.
+
 ## Requirement coverage audit
 
 This is a map of implementation evidence and outstanding work, not a passed
