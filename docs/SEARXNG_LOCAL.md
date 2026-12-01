@@ -55,10 +55,13 @@ custom-CA origins are refused. System/default trust remains unchanged; TLS still
 checks hostname, certificate chain and validity. No verify-false option is added.
 
 Parent and isolated-worker HTTPS /config checks passed, including default-trust
-and wrong-hostname rejection. This is metadata-only evidence: no /search request
-has been submitted and no G3 gate is completed. The actual JSON lookup still
-requires the explicit command and fresh confirmation above; at most one query,
-no retry, model/account call or inference quota.
+and wrong-hostname rejection. On 2026-12-01 the user then ran the confirmed isolated
+JSON search at runtime 15f8f999/diagnostic 4b07d251: one lookup, available results,
+validated result packet, zero model turns and scoped_live_verified. The CA PEM
+fingerprint was c5b9843c09fc4e771aba8b9b341c323e32e4e3a65adb2be5ddbe1d62e91cf2ae.
+This is local HTTPS/search evidence, not full G3, source-use quality, arbitrary
+origins or workflow privacy integration. Any later lookup still requires its own
+explicit command and fresh confirmation; no retry or inference quota.
 
 Manage the TLS container separately:
 

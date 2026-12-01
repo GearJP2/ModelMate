@@ -215,7 +215,7 @@ Session grant ที่ขยายสิทธิ์ต้องชัดเจ
 | P10 | Workflow / checks / correction limit | P07, P09 | IN_PROGRESS: explicit-plan command-check happy path user LIVE_VERIFIED; broader permission/recovery gates pending | จำเป็น |
 | P11 | Local session persistence | P02 | MOCK_VERIFIED: storage API และ manual live checkpoints | ตรวจ data loss/privacy |
 | P12 | Resume / cancel / delete | P10, P11 | IN_PROGRESS: manual resume and synthetic tool recheck happy paths scoped LIVE_VERIFIED; native workflow cancellation scoped LIVE_VERIFIED; synthetic two-root scoped cleanup LIVE_VERIFIED | จำเป็น |
-| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; UI preview/status/consent scoped LIVE_VERIFIED; cancellation and SearXNG MOCK_VERIFIED; source-use quality and broader G3 open; hosted search remains disabled | จำเป็น |
+| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; UI preview/status/consent scoped LIVE_VERIFIED; isolated local SearXNG scoped LIVE_VERIFIED; cancellation MOCK_VERIFIED; source-use quality and broader G3 open; hosted search remains disabled | จำเป็น |
 | P14 | Metrics และรายงาน | P10, P11 | IN_PROGRESS: local session elapsed/attempts/requested selections MOCK_VERIFIED; usage/backend telemetry unknown | ไม่จำเป็นถ้าไม่แตะ policy |
 | P15 | ติดตั้งและเอกสารผู้ใช้ | P08, P12, P14 | IN_PROGRESS: standalone install/help/preview/alias MOCK_VERIFIED; full release guide follows remaining gates | ตรวจคำกล่าวอ้าง |
 | P16 | End-to-end / evaluation / release | P01–P15 | IN_PROGRESS: scoped evaluation pilots and requirement coverage audit; release dependencies/gates remain open | จำเป็น |
@@ -1053,6 +1053,19 @@ two read-only trust mount sources. The normal worker packet stays query-only,
 defaults unchanged and TLS verification enabled. Input/consent/isolation behavior
 has offline coverage; the actual confirmed JSON search, full G3 and other release
 gates remain pending. This is a new explicit trust profile, not inherited G3 proof.
+
+Isolated local SearXNG user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime 15f8f999 and diagnostic 4b07d251, the user confirmed one fixed public
+query to the loopback HTTPS instance with explicit CA fingerprint c5b9843c.
+The report is scoped_live_verified: resultsAvailable/resultPacketValidated true,
+searchLaunches 1, modelTurnsRequested 0 and g3Passed false. This establishes an
+actual isolated SearXNG JSON lookup under the selected local CA profile, not only
+service readiness. Because the endpoint is an IP, it does not independently prove
+worker hostname DNS resolution, arbitrary remote origins or all TLS profiles.
+No replay was performed to record the report. Next eligible work is private
+workflow/provenance integration for this source with independent injection,
+denial/cancellation and source-use quality evidence; automatic activation remains
+off and the other release dependencies stay open.
 
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;

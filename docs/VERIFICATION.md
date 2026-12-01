@@ -6014,3 +6014,33 @@ Actual confirmed SearXNG JSON lookup remains user-run and unverified. Existing
 historical live hashes do not transfer to this changed trust profile; full G3,
 factual briefing quality, live cancellation and independent installation remain
 open. No inference or search was run to make tests pass.
+
+
+### P13 isolated SearXNG JSON search — user-run live result (2026-12-01)
+
+The user ran the prepared --live-searxng diagnostic against the loopback HTTPS
+instance, explicitly selected the public CA and entered the newly displayed
+SEARCH confirmation after the destination/query/fingerprint preview. The supplied
+report records status scoped_live_verified, scope isolated_searxng_dns_tls_only,
+resultsAvailable true, resultPacketValidated true, searchLaunches 1,
+modelTurnsRequested 0 and g3Passed false. No account/model inference was requested.
+The exact tested hashes match the current checkout:
+
+- Runtime: `15f8f9997e94d88f8a083c3c7351e0705076c5e7fe608c507283ed5b6711efbe`.
+- Diagnostic: `4b07d251fcf8825c4c5325d49c7faff5a8a0febfa6035b2b3bfa127b125d8cd2`.
+- Explicit local CA PEM: `c5b9843c09fc4e771aba8b9b341c323e32e4e3a65adb2be5ddbe1d62e91cf2ae`.
+
+This supplies an actual isolated HTTPS SearXNG JSON lookup with nonempty validated
+results under this explicit trust profile. It supersedes the pending-only search
+status of the preceding TLS preparation. The IP endpoint does not exercise worker
+hostname DNS resolution despite the diagnostic's generic scope label. The result
+does not prove other CA/origin profiles, private-context workflow integration,
+all injection/denial/cancellation paths, factual source quality, resume, clean
+second-host installation or full G3. No model quality or savings claim is made.
+
+Only sanitized hashes, counts and statuses were recorded; the confirmation token
+and temporary local certificate path were not committed. No search was replayed.
+These edits are documentation-only: git diff --check passed; the prior 923-test
+result remains separate and was not rerun. Next eligible work is explicit private
+workflow/provenance integration and its independent failure/source-use evidence,
+with automatic private-search activation still off.

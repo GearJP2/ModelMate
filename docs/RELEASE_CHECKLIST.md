@@ -8,7 +8,7 @@ for the particular path, client version and platform being shipped. See
 | --- | --- | --- |
 | G1 account and dispatch | Live metadata-only catalog preview, requested-model paths, context recall and scoped resume | Reported dispatch telemetry is incomplete. |
 | G2 permissions and lifecycle | Scoped live native workflow denial, interruption, metadata inspection, recheck recovery, scoped deletion and attached runtime-owned STOP after recheck client loss. On 2026-11-28 the current bounded command and patch verifiers each passed all seven accept/deny checks, including durable decisions and single-use confirmation. | Broader live cancellation/failure paths, server/process-loss recovery and interactive CLI timing remain. The bounded command/patch results do not complete G2. |
-| G3 private search | User-run isolated Wikipedia DNS/TLS and 23 synthetic boundary/lifecycle checks passed at their recorded hashes. On 2026-11-29 the bounded workflow-search verifier also passed all seven query-consent/payload/result checks, with one requested work turn and one search launch. On 2026-11-30 all ten bounded UI checks passed, including preview, status while pending and exact confirmation. | In-flight cancellation still has offline evidence only. The assistant failed to cite a URL despite a validated parent source send; retained metadata now confirms server receipt for that turn; model consumption and factual quality remain unverified. Automatic activation, arbitrary-context privacy coverage, live SearXNG and full G3 remain open. A loopback-only local SearXNG bootstrap is running as of 2026-12-01; verified HTTPS and an actual isolated JSON lookup remain pending. The earlier restricted agent profile denied sockets. Hosted search stays disabled in work threads. |
+| G3 private search | User-run isolated Wikipedia DNS/TLS and 23 synthetic boundary/lifecycle checks passed at their recorded hashes. On 2026-11-29 the bounded workflow-search verifier also passed all seven query-consent/payload/result checks, with one requested work turn and one search launch. On 2026-11-30 all ten bounded UI checks passed, including preview, status while pending and exact confirmation. | In-flight cancellation still has offline evidence only. The assistant failed to cite a URL despite a validated parent source send; retained metadata now confirms server receipt for that turn; model consumption and factual quality remain unverified. Automatic activation, arbitrary-context privacy coverage, broader SearXNG workflow integration and full G3 remain open. A loopback-only local SearXNG bootstrap is running as of 2026-12-01; its explicit-CA HTTPS isolated JSON lookup passed on 2026-12-01. Broader integration remains open. The earlier restricted agent profile denied sockets. Hosted search stays disabled in work threads. |
 | G4 quota and billing | Offline admission and explicit recovery from exhausted or unknown quota. Live telemetry with observed account windows | Live exhausted/unknown admission paths and version-specific billing guarantees. |
 | G5 evaluation | Scored C1, C3, A1 and the two-step economy pilot. Three checkpoint display pairs graded with original and format-repaired outcomes. C2 CLI authoring, C4 parser-refactor, C5 JSON-migration, C6 concurrent-writer, C7 cleanup-review, C8 two-phase clarification, A2 project-planning and A3 installation-documentation fixtures/checkers are prepared with offline evidence only. | Run the prepared pairs with independent review, expand real/held-out task coverage and establish a defensible quota signal before estimating savings or enabling the trial rule by default. |
 | R13 installation | Standalone runtime on WSL2 with Python 3.11 and 3.12, including installation into a path containing spaces | Independent clean installation on a second environment and release packaging after required gates pass. |
@@ -415,3 +415,18 @@ two read-only trust mount sources. The normal worker packet stays query-only,
 defaults unchanged and TLS verification enabled. Input/consent/isolation behavior
 has offline coverage; the actual confirmed JSON search, full G3 and other release
 gates remain pending. This is a new explicit trust profile, not inherited G3 proof.
+
+## Isolated SearXNG JSON lookup — user-run result 2026-12-01
+
+Isolated local SearXNG user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime 15f8f999 and diagnostic 4b07d251, the user confirmed one fixed public
+query to the loopback HTTPS instance with explicit CA fingerprint c5b9843c.
+The report is scoped_live_verified: resultsAvailable/resultPacketValidated true,
+searchLaunches 1, modelTurnsRequested 0 and g3Passed false. This establishes an
+actual isolated SearXNG JSON lookup under the selected local CA profile, not only
+service readiness. Because the endpoint is an IP, it does not independently prove
+worker hostname DNS resolution, arbitrary remote origins or all TLS profiles.
+No replay was performed to record the report. Next eligible work is private
+workflow/provenance integration for this source with independent injection,
+denial/cancellation and source-use quality evidence; automatic activation remains
+off and the other release dependencies stay open.

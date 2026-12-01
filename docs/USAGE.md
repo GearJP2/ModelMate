@@ -1072,7 +1072,9 @@ python3 search_isolation_probe.py --live-searxng https://YOUR-SEARXNG-HOST
 instance อาจส่งคำค้นต่อให้ search engines ของมัน ผล JSON เป็นรายงานตรวจเท่านั้น
 ไม่แสดงเนื้อหาผลค้น และ `g3Passed` ยังเป็น false แม้ scoped check ผ่าน
 default `python3 search_isolation_probe.py` ยังเป็น local diagnostic ที่ไม่เรียก HTTP
-ส่วน diagnostic ใหม่นี้มีเพียง offline evidence จนกว่าจะทดสอบกับ instance จริง
+ผล user-run วันที่ 2026-12-01 ผ่าน isolated SearXNG JSON lookup จริงหนึ่งครั้งบน
+loopback HTTPS พร้อม CA ที่ระบุแล้ว ตาม hash และขอบเขตใน VERIFICATION.md
+ยังไม่พิสูจน์ private-workflow integration หรือผ่าน G3 ทั้งหมด
 
 ### นำผลค้นเข้าแผนใหม่
 
