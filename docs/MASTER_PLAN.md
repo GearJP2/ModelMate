@@ -1032,6 +1032,16 @@ This increment is MOCK_VERIFIED, with no new runtime activation or check/grant.
 The new runtime is distinct from the earlier live-tested source. Source-use
 quality, live cancellation/failure and the remaining release gates stay open.
 
+SearXNG local bootstrap (2026-12-01), scoped service readiness only:
+Docker Desktop's engine is now reachable (28.5.1). An official SearXNG image
+pinned to sha256:7d1e975e820c560e7779ed6b6e60d813027211b43114f2cc2b41ce4b065f5f23
+runs as modelmate-searxng, bound only to 127.0.0.1:8088 with automatic restart off.
+Its loaded settings enable html/json, and /config responds. No search was sent.
+The user has no domain/HTTPS endpoint; the HTTP bootstrap cannot pass the existing
+HTTPS-only isolated diagnostic. Next work is a reviewable local TLS/trust setup
+without disabling certificate checks or broadly exposing the service. This does
+not establish independent second-host installation, live search quality or G3.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

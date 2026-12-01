@@ -1040,6 +1040,8 @@ live SearXNG, arbitrary-context privacy หรือ resume
 
 ### ค้นเว็บทั่วไปผ่าน SearXNG
 
+สถานะ instance ทดสอบบนเครื่องนี้และคำสั่งดูแลอยู่ใน [SEARXNG_LOCAL.md](SEARXNG_LOCAL.md)
+
 ```bash
 python3 modelmate.py --search-web https://YOUR-SEARXNG-HOST
 ```

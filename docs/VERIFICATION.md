@@ -5939,3 +5939,31 @@ Verifier remains
 The new candidate display is MOCK_VERIFIED, not covered by the old runtime's live
 result. Independent source-use quality and the remaining privacy/cancellation,
 SearXNG, resume and release evidence are still required.
+
+
+### Local SearXNG service bootstrap (2026-12-01)
+
+The user supplied Docker Desktop 4.49.0 / engine 28.5.1 output. An escalated
+read-only engine check confirmed 28.5.1 and no running containers. The sandbox's
+initial socket access failed; no Docker group or host policy was changed.
+Downloaded the official image and pinned the created container to digest
+7d1e975e820c560e7779ed6b6e60d813027211b43114f2cc2b41ce4b065f5f23.
+Only owned temporary config/cache directories are mounted; no account/home or
+Docker socket is mounted into it. A random local secret was generated without
+printing/committing it. Container modelmate-searxng runs with restart disabled,
+512 MiB/one CPU/128-PID limits and bounded local logs. Inspection confirms the
+only published binding is 127.0.0.1:8088 to container port 8080.
+
+A metadata-only GET /config succeeded and reported 2026.11.30+ac80ddb03.
+It omits formats, so the initial missing-field check did not prove JSON disabled.
+Using the application's own virtual-environment interpreter confirmed loaded
+formats [html, json], JSON enabled and limiter false. The image's system Python
+lacks the application packages and was not used as deployment evidence.
+No query, upstream search, model/account call or inference quota was requested.
+
+The user confirmed no domain/HTTPS setup. HTTP service/config readiness is
+verified, not the HTTPS API, actual JSON search/results, private isolation or G3.
+The existing HTTPS requirement and certificate validation remain unchanged.
+Next work is local TLS with explicitly scoped trust. Documentation-only repository
+changes pass git diff --check; no runtime change or full suite rerun is involved.
+This local Docker setup is not the required independent second environment.
