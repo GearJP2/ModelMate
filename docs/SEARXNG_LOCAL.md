@@ -25,8 +25,49 @@ docker start modelmate-searxng
 formats field; JSON enablement was checked against the container's loaded
 settings, not inferred from that response. No search or model turn was requested.
 
-The user has no domain/HTTPS setup yet. Do not pass this HTTP URL to
-`search_isolation_probe.py --live-searxng`: the diagnostic requires HTTPS with
-valid certificate verification. Local TLS and explicitly scoped trust must be
-prepared before the isolated lookup. Do not use verify-false, install a system
-CA, expose a public listener or call the bootstrap a passed G3 test.
+## Explicit loopback HTTPS diagnostic
+
+A second container, `modelmate-searxng-tls`, serves native Granian TLS at
+`https://127.0.0.1:8443`. Both listeners remain loopback-only. It uses a dedicated
+30-day local CA and a server certificate whose SAN is IP 127.0.0.1. Only the
+leaf key/certificate are mounted into this container; the signing key is not.
+No system/browser CA store was modified. Browser default trust is not expected
+to accept this certificate.
+
+The diagnostic supports an explicit public CA file only for loopback SearXNG:
+
+```bash
+python3 search_isolation_probe.py --live-searxng https://127.0.0.1:8443 --ca-file /path/to/public-ca.pem
+```
+
+The local setup's public CA path can be read without displaying a secret:
+
+```bash
+python3 -c 'import json; from pathlib import Path; print(json.loads(Path("/tmp/modelmate-searxng-bootstrap.json").read_text())["tlsCa"])'
+```
+
+Check the displayed destination, fixed public query and CA PEM SHA-256 before
+entering the newly displayed SEARCH token. The certificate is snapshotted before
+confirmation. The worker receives only the normal query/source/host packet; its
+two existing read-only trust mounts use the selected public CA instead of the
+system bundle. Private keys, directories, symlinks, nonregular inputs and remote
+custom-CA origins are refused. System/default trust remains unchanged; TLS still
+checks hostname, certificate chain and validity. No verify-false option is added.
+
+Parent and isolated-worker HTTPS /config checks passed, including default-trust
+and wrong-hostname rejection. This is metadata-only evidence: no /search request
+has been submitted and no G3 gate is completed. The actual JSON lookup still
+requires the explicit command and fresh confirmation above; at most one query,
+no retry, model/account call or inference quota.
+
+Manage the TLS container separately:
+
+```bash
+docker ps --filter name=modelmate-searxng-tls
+docker stop modelmate-searxng-tls
+docker start modelmate-searxng-tls
+```
+
+The temporary configuration/certificates must remain present, and expired or
+replaced certificates require a new explicit trust selection. This is not a
+persistent installation or independent second-host release proof.

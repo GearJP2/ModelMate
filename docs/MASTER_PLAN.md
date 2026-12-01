@@ -1042,6 +1042,18 @@ HTTPS-only isolated diagnostic. Next work is a reviewable local TLS/trust setup
 without disabling certificate checks or broadly exposing the service. This does
 not establish independent second-host installation, live search quality or G3.
 
+Loopback TLS preparation (2026-12-01), scoped metadata LIVE_VERIFIED:
+a native Granian HTTPS instance is bound only to 127.0.0.1:8443 using a dedicated
+30-day local CA and IP-valid leaf certificate, with no system trust installation.
+Parent and actual isolated-worker /config reads pass only with explicit CA trust;
+default trust and wrong hostname are rejected. No search was sent. The diagnostic
+now accepts --ca-file only with loopback --live-searxng. It validates one bounded
+public CA, snapshots/fingerprints it before consent and replaces only the existing
+two read-only trust mount sources. The normal worker packet stays query-only,
+defaults unchanged and TLS verification enabled. Input/consent/isolation behavior
+has offline coverage; the actual confirmed JSON search, full G3 and other release
+gates remain pending. This is a new explicit trust profile, not inherited G3 proof.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

@@ -1060,6 +1060,12 @@ ModelMate อ่านเฉพาะคำค้นที่คุณป้อ�
 python3 search_isolation_probe.py --live-searxng https://YOUR-SEARXNG-HOST
 ```
 
+สำหรับ instance ทดสอบบน loopback ที่ใช้ CA ของตนเอง diagnostic รองรับ
+`--ca-file PUBLIC_PEM_CA` ร่วมกับ `--live-searxng https://127.0.0.1:PORT` เท่านั้น
+ต้องตรวจ fingerprint CA พร้อมคำค้นก่อนพิมพ์ token และยังตรวจ TLS/hostname ตามเดิม
+ไม่ติดตั้ง CA ลงระบบ ไม่รับ private key และไม่รองรับตัวเลือกนี้ใน runtime CLI
+ดู endpoint และไฟล์ CA ของ instance นี้ใน [SEARXNG_LOCAL.md](SEARXNG_LOCAL.md)
+
 ต้องมี instance ที่คุณดูแลหรือเชื่อถือและเปิด JSON ก่อน คำสั่งนี้แสดง host และ
 คำค้นสาธารณะตายตัว `Python programming language` แล้วขอ token SEARCH ใหม่
 ก่อนค้นเพียงครั้งเดียว ไม่มี retry ไม่เรียกบัญชีหรือโมเดล และไม่ใช้ inference quota

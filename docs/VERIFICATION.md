@@ -5967,3 +5967,50 @@ The existing HTTPS requirement and certificate validation remain unchanged.
 Next work is local TLS with explicitly scoped trust. Documentation-only repository
 changes pass git diff --check; no runtime change or full suite rerun is involved.
 This local Docker setup is not the required independent second environment.
+
+
+### P13 explicit loopback CA and native local HTTPS (2026-12-01)
+
+The user asked to continue after the local bootstrap and confirmed no domain.
+Inspected the installed Granian help and entrypoint: native TLS is supported by
+GRANIAN_SSL_CERTIFICATE/GRANIAN_SSL_KEYFILE. Reused the pinned SearXNG image in a
+second owned container, modelmate-searxng-tls, publishing only 127.0.0.1:8443.
+Generated a dedicated 30-day CA and server leaf with SAN IP 127.0.0.1; mounted
+only the server leaf/key, never the signing key. Temporary configuration, limits,
+bounded logging and no-auto-restart match the prior bootstrap. No system CA,
+public exposure, model/account state or native permissions were changed.
+
+A parent HTTPS GET /config returned 200 with explicit CA trust, hostname checking
+true and CERT_REQUIRED. Default trust rejected the local certificate, and an
+explicit wrong-hostname handshake failed verification. An actual bubblewrap
+worker read only /config through the normal TLS defaults with selected CA mounts;
+without that CA the isolated worker failed. This exercised the local TLS path,
+not DNS resolution (the endpoint is an IP), upstream search or JSON search quality.
+Zero /search calls and model turns were requested. Local public CA PEM SHA-256:
+`c5b9843c09fc4e771aba8b9b341c323e32e4e3a65adb2be5ddbe1d62e91cf2ae`.
+
+The diagnostic-only --ca-file option requires --live-searxng and literal loopback
+127.0.0.1. Bounded regular-file reads reject symlinks/FIFOs; certificate validation
+accepts exactly one public PEM CA, not bundles, private keys or malformed content.
+The immutable CA bytes/fingerprint join the destination/query preview before
+fresh confirmation. After consent only the same approved query/source/host packet
+is sent to the worker; the CA is copied into an owned temporary file and substitutes
+for the two existing read-only trust mount sources. No directory mount or private
+key is exposed. CA trust is process-scoped and replaces, rather than broadens,
+the worker's root set; normal defaults and runtime CLI activation are unchanged.
+Cancellation, EOF, stale tokens, invalid CA and unavailable capabilities do not
+launch or retry. A changed input CA file after preview cannot change the snapshot.
+
+Eight new tests cover CA validation/scope, exact readonly mounts and query-only
+payload, consent/fingerprint, mutation after preview, nonregular/private/remote
+inputs, CLI exclusivity and actual namespace trust loading with CERT_REQUIRED and
+hostname checking still on. The certificate fixture is one public system root,
+not a private key or the real local signing credential. Targeted tests passed
+52 tests in 4.599s. Full offline discovery passed all 923 tests in 105.153s,
+with no skips. Compilation, diagnostic --help and git diff --check passed.
+Runtime SHA-256: `15f8f9997e94d88f8a083c3c7351e0705076c5e7fe608c507283ed5b6711efbe`.
+Diagnostic SHA-256: `4b07d251fcf8825c4c5325d49c7faff5a8a0febfa6035b2b3bfa127b125d8cd2`.
+Actual confirmed SearXNG JSON lookup remains user-run and unverified. Existing
+historical live hashes do not transfer to this changed trust profile; full G3,
+factual briefing quality, live cancellation and independent installation remain
+open. No inference or search was run to make tests pass.

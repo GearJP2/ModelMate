@@ -6339,10 +6339,31 @@ def read_search_resolver():
     return ''.join('nameserver ' + address + '\n' for address in addresses).encode('ascii')
 
 
-def run_isolated_search(query, host, source, *, cancelled=None):
+def validate_search_ca(certificate):
+    """Accept one bounded public CA certificate, never private keys or other input."""
+    import re
+    import ssl
+    if (not isinstance(certificate, bytes) or len(certificate) > 65536
+            or not re.fullmatch(rb'\s*-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----\s*', certificate)):
+        raise ProbeError('Provide one public PEM CA certificate, without a private key.')
+    try:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.load_verify_locations(cadata=certificate.decode('ascii'))
+        if context.cert_store_stats()['x509_ca'] != 1:
+            raise ValueError
+    except (OSError, ValueError):
+        raise ProbeError('Invalid public search CA certificate.') from None
+    return certificate
+
+
+def run_isolated_search(query, host, source, *, cancelled=None, ca_certificate=None):
     """Internal launcher for an already-confirmed public query; not exposed by the CLI."""
     request = dict(version=1, source=source, host=host, query=query)
     validate_search_packet(dict(request, results=[]))
+    if ca_certificate is not None:
+        if source != 'SearXNG' or host.split(':')[0] != '127.0.0.1':
+            raise ProbeError('A custom search CA is supported only for explicit loopback SearXNG testing.')
+        validate_search_ca(ca_certificate)
     content = json.dumps(request, ensure_ascii=False).encode('utf-8')
     if len(content) > 8192:
         raise ProbeError('Search worker request exceeds 8 KiB.')
@@ -6359,8 +6380,12 @@ def run_isolated_search(query, host, source, *, cancelled=None):
             resolver_copy.write_bytes(resolver)
             command = ['/usr/bin/bwrap', '--unshare-all', '--share-net', '--die-with-parent',
                        '--new-session', '--cap-drop', 'ALL']
+            ca_copy = root / 'public-search-ca.pem'
+            if ca_certificate is not None:
+                ca_copy.write_bytes(ca_certificate)
             for path, destination in SEARCH_MOUNTS:
-                command += ['--ro-bind', str(Path(path).resolve()), destination]
+                mount_source = ca_copy if ca_certificate is not None and path == '/etc/ssl/certs/ca-certificates.crt' else Path(path).resolve()
+                command += ['--ro-bind', str(mount_source), destination]
             command += ['--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
                 '--ro-bind', str(runtime_copy), '/modelmate.py',
                 '--ro-bind', str(resolver_copy), '/etc/resolv.conf', '--chdir', '/tmp',

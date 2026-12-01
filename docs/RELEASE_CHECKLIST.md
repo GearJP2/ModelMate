@@ -401,3 +401,17 @@ The user has no domain/HTTPS endpoint; the HTTP bootstrap cannot pass the existi
 HTTPS-only isolated diagnostic. Next work is a reviewable local TLS/trust setup
 without disabling certificate checks or broadly exposing the service. This does
 not establish independent second-host installation, live search quality or G3.
+
+## Loopback TLS preparation — 2026-12-01
+
+Loopback TLS preparation (2026-12-01), scoped metadata LIVE_VERIFIED:
+a native Granian HTTPS instance is bound only to 127.0.0.1:8443 using a dedicated
+30-day local CA and IP-valid leaf certificate, with no system trust installation.
+Parent and actual isolated-worker /config reads pass only with explicit CA trust;
+default trust and wrong hostname are rejected. No search was sent. The diagnostic
+now accepts --ca-file only with loopback --live-searxng. It validates one bounded
+public CA, snapshots/fingerprints it before consent and replaces only the existing
+two read-only trust mount sources. The normal worker packet stays query-only,
+defaults unchanged and TLS verification enabled. Input/consent/isolation behavior
+has offline coverage; the actual confirmed JSON search, full G3 and other release
+gates remain pending. This is a new explicit trust profile, not inherited G3 proof.
