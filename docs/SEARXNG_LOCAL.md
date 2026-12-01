@@ -134,5 +134,7 @@ Scratch/native thread remain retained, actual model metadata may be unknown,
 and g3Passed remains false. On 2026-12-01 the user-run decline case passed all ten
 negative checks at runtime c2c9e970/verifier 15699fb3: one work turn, one proposal,
 zero launches/blocked attempts, queryConfirmed false and completed terminal.
-The explicit cancel case still awaits live evidence. In-flight HTTP cancellation
-and broader failure/lifecycle gates remain open.
+The separate user-run cancel case subsequently passed all ten negative checks
+at the same runtime/verifier hashes with native interrupted terminal, one work
+turn, zero launches/blocked attempts and queryConfirmed false. In-flight HTTP
+cancellation and broader failure/lifecycle gates remain open.

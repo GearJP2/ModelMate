@@ -6317,3 +6317,38 @@ Only sanitized statuses, hashes and counts were recorded; marker, nonce, native
 IDs, raw transcript and temporary retained path were excluded. No model/search
 was replayed by the agent. Documentation-only edits pass git diff --check; the
 prior 953-test offline result was not rerun.
+
+
+### P13 pre-consent SearXNG cancel — user-run live result (2026-12-01)
+
+The supplied --search-decision cancel report marks all ten negative fields passed:
+searchRequestObserved, searchPreviewDisplayed, inputResponsive,
+negativeChoiceObserved, noLookupLaunched, noSourceReply, consentRetired,
+noAutomaticVerification, privateFixtureUnchanged and terminalObserved.
+The exact tested hashes match the current checkout and the preceding decline run:
+
+- Runtime: `c2c9e9706c3da62a82d26d07bfc2fecd8bfa4aed7531dfb34b8d5e04a50dacc8`.
+- Verifier: `15699fb3011bb65da3516011d5405c2258f7e8ab906f007ffa000a13dfa42086`.
+- Diagnostic: `d2322b8c47f9a1f31a49adce7e363e07dc4445f2a537ca891bfd5c7e03499f74`.
+- CA PEM: `c5b9843c09fc4e771aba8b9b341c323e32e4e3a65adb2be5ddbe1d62e91cf2ae`.
+
+searchDecision is cancel and searchSource SearXNG. One low-effort work turn was
+requested and one search request observed; searchLaunches 0, blockedLookupAttempts
+0, queryConfirmed false, uiExitCode 0 and probeStage finished. Native terminal
+is interrupted, satisfying this case's requirement rather than treating model
+text or a completed terminal as cancellation acknowledgement. No other tool
+activity was observed, consent was retired, no successful source reply or
+verification produced, and the private fixture remained unchanged. Actual model
+metadata is null; scratch/nativeThreadRetained true and g3Passed false.
+
+This is scoped pre-consent cancellation evidence with no isolated lookup started.
+It does not prove interruption of HTTP already in flight, retraction of a query,
+every native tool path, network/server-loss recovery, cleanup, resume, source
+accuracy or full G3. The separate passed decline case remains distinct; no success
+rate, quota savings or actual dispatch identity is inferred from these probes.
+Next eligible work is bounded in-flight worker/HTTP cancellation and failure
+observations with unknown outcomes preserved and no automatic replay.
+
+Only sanitized report fields were recorded; no nonce, marker, native ID or local
+retained path was committed. No model/search was rerun. Documentation-only updates
+pass git diff --check; the existing 953-test offline result was not repeated.
