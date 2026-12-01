@@ -1354,6 +1354,29 @@ No live model/HTTP call was made. Next eligible task is a bounded explicit
 native-service resume verifier with fresh consent and no automatic query replay;
 its preparation/negative tests do not themselves pass that live gate.
 
+2026-12-02 bounded search-resume verifier prepared (P13/P12, MOCK_VERIFIED):
+`verify.py --run-live --probe-workflow-search-ui MODEL --search-resume` reuses
+the existing exact-consent UI and launcher guard. At most two model turns are
+allowed on one durable thread: a preparatory no-tools turn must complete, then
+the owner closes and a fresh App Server resumes that thread without replay.
+Only the second turn can propose the fixed public query and launch it once after
+fresh consent. The preparatory check records an observed terminal/no-tools
+condition, not source/factual verification; the actual source check stays pending.
+Three additional checks require preparatory completion, same native thread and
+zero turn/search replay on resume. Existing SearXNG/local-CA selection works;
+negative modes cannot combine with resume. Counter reports include both owners,
+native tool acceptance stays forbidden, and failures retain unknown outcomes
+without retry. Real-pipe offline tests cover positive resume and failure cases;
+see VERIFICATION.md for the precise bounded command and limitations. No live
+inference/HTTP was run and no G3/default activation gate was passed.
+Validation: full offline discovery passed 969 tests in 150.381 seconds. An
+additional identity-mismatch test was added after that discovery began; the
+final targeted resume-verifier suite passed all 7 tests in 1.521 seconds.
+`git diff --check` passed. Runtime remains 6cd436a7; verifier SHA-256 is
+b30b609a80d0f27819fbf64c410a81fe5621db32350d729ef23e7250493df08f.
+Next eligible evidence is the user-run bounded --search-resume command, not a
+repeat of the one-turn positive lookup. Scratch/native thread remain retained.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

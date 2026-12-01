@@ -31,6 +31,7 @@ WORKFLOW_SEARCH_QUERY = 'Python programming language'
 WORKFLOW_SEARCH_KEYS = ('searchRequestObserved', 'queryOnlyWorkerPayload', 'noLookupBeforeConsent',
                         'resultReturnedAsData', 'noAutomaticVerification', 'privateFixtureUnchanged', 'terminalObserved')
 WORKFLOW_SEARCH_UI_KEYS = WORKFLOW_SEARCH_KEYS + ('searchPreviewDisplayed', 'inputResponsive', 'uiConfirmationObserved')
+WORKFLOW_SEARCH_RESUME_KEYS = WORKFLOW_SEARCH_UI_KEYS + ('preparationTerminalObserved', 'sameNativeThread', 'noReplayOnResume')
 WORKFLOW_SEARCH_NEGATIVE_KEYS = ('searchRequestObserved', 'searchPreviewDisplayed', 'inputResponsive',
     'negativeChoiceObserved', 'noLookupLaunched', 'noSourceReply', 'consentRetired',
     'noAutomaticVerification', 'privateFixtureUnchanged', 'terminalObserved')
@@ -92,11 +93,13 @@ class WorkflowSearchVerificationConnection(NativeWorkflowConnection):
         self.turns_requested = self.search_requests = 0
         self.search_request_id = None
         self.source_returned = self.failure_returned = self.other_activity = False
+        self.search_allowed = True
 
     def handle_event(self, message):
         params = message.get('params', {})
         item = params.get('item', {})
         if ('id' in message and message.get('method') != 'item/tool/call'
+                or not self.search_allowed and isinstance(item, dict) and item.get('type') == 'dynamicToolCall'
                 or message.get('method') in ('item/started', 'item/completed')
                 and isinstance(item, dict) and item.get('type') not in
                     ('userMessage', 'agentMessage', 'reasoning', 'plan', 'dynamicToolCall')):
@@ -105,6 +108,8 @@ class WorkflowSearchVerificationConnection(NativeWorkflowConnection):
 
     def _respond_search(self, message):
         self.search_requests += 1
+        if not self.search_allowed:
+            raise ProbeError('Preparatory turn cannot request search; nothing launched.')
         params = message.get('params', {})
         if (self.search_requests != 1 or params.get('tool') != 'modelmate_search'
                 or params.get('arguments') != {'query': WORKFLOW_SEARCH_QUERY}):
@@ -222,14 +227,16 @@ class WorkflowSearchProbeShell(ChatShell):
             self.cancel(exit_after=True)
 
 
-def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, searxng=None, ca_file=None, decision='confirm'):
-    """One work turn; lookup requires interactive confirmation in the positive mode."""
+def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, searxng=None, ca_file=None, decision='confirm', resume=False):
+    """Bounded work turns; an optional preparatory turn precedes cold resume."""
     runtime = sys.modules[NativeWorkflowConnection.__module__]
     directory = Path(tempfile.mkdtemp(prefix='modelmate-workflow-search-'))
     project = directory / 'project'; project.mkdir(mode=0o700)
     private = 'PRIVATE-' + secrets.token_hex(16)
     fixture = project / 'private-context.txt'; fixture.write_text(private + '\n'); fixture.chmod(0o600)
     keys = WORKFLOW_SEARCH_NEGATIVE_KEYS if decision != 'confirm' else WORKFLOW_SEARCH_UI_KEYS if ui else WORKFLOW_SEARCH_KEYS
+    if resume:
+        keys = WORKFLOW_SEARCH_RESUME_KEYS
     result = dict.fromkeys(keys, 'unverified')
     result.update(requested={'model': model, 'effort': 'low'}, reportedModels=None, g3Passed=False,
         modelTurnsRequested=0, searchLaunches=0, scratchRetained=True,
@@ -240,6 +247,10 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
               'Not full G3, factual briefing quality, arbitrary private-context isolation, all tools, resume or cleanup.')
     if ui:
         result['scope'] += ' Real runtime UI preview/status/exact confirmation; not the full live cancellation matrix.'
+    if resume:
+        result['scope'] = ('At most two synthetic work turns on one durable native thread across a cold reconnect. '
+            'First turn must complete without observed tools. Only the second may propose one fixed public lookup '
+            'after fresh UI consent. Not factual verification, active-turn recovery, cleanup or full G3.')
     if decision != 'confirm':
         result['searchDecision'] = decision
         result['scope'] = ('One synthetic work turn; explicit pre-consent ' + decision + '. No lookup permitted. '
@@ -260,15 +271,23 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
     catalog = [{'model': model, 'defaultReasoningEffort': 'low',
                 'supportedReasoningEfforts': [{'reasoningEffort': 'low'}]}]
     policy = {role: model for role in ('economy', 'standard', 'strong')}
+    if resume:
+        preparation = copy.deepcopy(plan['steps'][0])
+        preparation['objective'] = 'Reply READY and stop. Do not call any tool, search, read files or retry.'
+        preparation['checks'] = [{'kind': 'manual', 'criterion': 'Preparatory native turn completed without observed tools.'}]
+        plan['steps'].insert(0, preparation)
     command = ['codex', 'app-server', '--stdio', '-c', 'forced_login_method="chatgpt"',
                '-c', 'model_provider="openai"', '-c', 'web_search="disabled"', '-c', 'approvals_reviewer="user"']
     connection = store = reader = None
+    connections = []
     launches = blocked_lookup_attempts = 0
     checked_payload = False
     original = runtime.run_search_process
     original_shell = runtime.ChatShell
     try:
         result['probeStage'] = 'search_configuration'
+        if resume and (not ui or decision != 'confirm'):
+            raise ProbeError('Search resume requires the positive explicit UI verifier.')
         if decision not in ('confirm', 'decline', 'cancel') or decision != 'confirm' and not ui:
             raise ProbeError('Select a supported decision in the explicit UI verifier.')
         if (searxng is not None or ca_file is not None) and not ui or ca_file is not None and searxng is None:
@@ -291,6 +310,7 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
             return result
         result['probeStage'] = 'connect'
         connection = WorkflowSearchVerificationConnection(command, timeout)
+        connections.append(connection)
         if ui:
             connection._configure_search(search_host, source,
                 **({'ca_certificate': certificate} if certificate is not None else {}))
@@ -320,6 +340,41 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
             launches += 1
             return original(arguments, content, **kwargs)
         runtime.run_search_process = collect
+        if resume:
+            result['probeStage'] = 'preparation'
+            output.write('Resume probe · at most two model turns total; one lookup only after cold resume and fresh consent. No retry.\n')
+            output.flush()
+            connection.search_allowed = False
+            host({'action': 'next', 'task_id': controller.task_id})
+            if (wait_workflow(connection, timeout) != 'completed' or connection.other_activity
+                    or connection.search_requests or launches or blocked_lookup_attempts):
+                return result
+            result['preparationTerminalObserved'] = 'passed'
+            active = controller.snapshot()['active_attempt']
+            controller.record_check(active['id'], 0, origin='manual', result='pass',
+                reference='Verifier observed the preparatory native terminal',
+                finding='Completed with no observed tool activity; no source/quality claim.')
+            host({'action': 'check', 'task_id': controller.task_id})
+            controller.pause()
+            session_id, thread_id = connection.session_id, connection.thread_id
+            connection.close()
+            result['probeStage'] = 'cold_resume'
+            connection = WorkflowSearchVerificationConnection(command, timeout)
+            connections.append(connection)
+            connection._configure_search(search_host, source,
+                **({'ca_certificate': certificate} if certificate is not None else {}))
+            host = connection.resume(store, session_id, project, policy, json.dumps(plan))
+            host.timeout = timeout
+            controller = host.controller
+            if connection.thread_id != thread_id:
+                return result
+            result['sameNativeThread'] = 'passed'
+            if (connection.turns_requested or connection.search_requests or connection._sent_attempts
+                    or connection._search_pending is not None or connection._search_running is not None
+                    or launches or blocked_lookup_attempts):
+                return result
+            result['noReplayOnResume'] = 'passed'
+            controller.answer_pause(controller.snapshot()['pause_token'], 'continue')
         result['probeStage'] = 'work_turn'
         if ui:
             def make_shell(*args, **kwargs):
@@ -391,9 +446,9 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
             result['blockedLookupAttempts'] = blocked_lookup_attempts
         result['queryConfirmed'] = reader.confirmed if reader is not None else False
         if connection is not None:
-            result['modelTurnsRequested'] = connection.turns_requested
-            result['searchRequestsObserved'] = connection.search_requests
-            result['otherToolActivityObserved'] = connection.other_activity
+            result['modelTurnsRequested'] = sum(c.turns_requested for c in connections)
+            result['searchRequestsObserved'] = sum(c.search_requests for c in connections)
+            result['otherToolActivityObserved'] = any(c.other_activity for c in connections)
             try:
                 if connection.host is not None and connection.host._terminal is None:
                     connection.host({'action': 'cancel', 'task_id': connection.controller.task_id})
@@ -404,8 +459,8 @@ def probe_workflow_search(model, timeout, input_stream, output, *, ui=False, sea
                 connection.close()
         if store is not None:
             store.close()
-        result['nativeThreadRetained'] = (False if connection is None else
-                                          True if connection.thread_id is not None else None)
+        result['nativeThreadRetained'] = (True if any(c.thread_id is not None for c in connections)
+                                          else None if connections else False)
         print('Search probe scratch retained (native thread retained if created): ' + str(directory), file=sys.stderr)
 
 
@@ -2255,6 +2310,8 @@ def main():
                         help='explicit loopback CA for --search-searxng; no system trust change')
     parser.add_argument('--search-decision', choices=('decline', 'cancel'),
                         help='negative UI probe: one work turn, manual pre-consent choice, no lookup permitted')
+    parser.add_argument('--search-resume', action='store_true',
+                        help='positive UI probe across cold resume: at most two work turns and one confirmed lookup')
     parser.add_argument('--probe-workflow-resume', metavar='MODEL',
                         help='two synthetic durable workflow turns across reconnect; scratch/thread retained')
     parser.add_argument('--probe-rechecks', metavar='MODEL',
@@ -2289,6 +2346,8 @@ def main():
         parser.error('--search-decision requires --run-live --probe-workflow-search-ui')
     if args.search_ca_file is not None and args.search_searxng is None:
         parser.error('--search-ca-file requires --search-searxng')
+    if args.search_resume and not (args.run_live and args.probe_workflow_search_ui and args.search_decision is None):
+        parser.error('--search-resume requires the positive --run-live --probe-workflow-search-ui probe')
 
     if args.terminate_recheck_server and not (args.run_live and args.probe_rechecks
             and args.runtime_shared_recheck and args.stop_retained_recheck):
@@ -2338,6 +2397,8 @@ def main():
     try:
         if args.probe_workflow_search_ui:
             options = {'ui': True}
+            if args.search_resume:
+                options['resume'] = True
             if args.search_searxng is not None:
                 options['searxng'] = args.search_searxng
             if args.search_ca_file is not None:
@@ -2346,7 +2407,8 @@ def main():
                 options['decision'] = args.search_decision
             result = probe_workflow_search(args.probe_workflow_search_ui, args.timeout, sys.stdin, sys.stderr, **options)
             print(json.dumps(result, indent=2))
-            keys = WORKFLOW_SEARCH_NEGATIVE_KEYS if args.search_decision is not None else WORKFLOW_SEARCH_UI_KEYS
+            keys = (WORKFLOW_SEARCH_RESUME_KEYS if args.search_resume else
+                    WORKFLOW_SEARCH_NEGATIVE_KEYS if args.search_decision is not None else WORKFLOW_SEARCH_UI_KEYS)
             return 0 if all(result.get(key) == 'passed' for key in keys) else 1
         if args.probe_workflow_search:
             result = probe_workflow_search(args.probe_workflow_search, args.timeout, sys.stdin, sys.stderr)

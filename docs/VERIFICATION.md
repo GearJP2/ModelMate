@@ -6352,3 +6352,50 @@ observations with unknown outcomes preserved and no automatic replay.
 Only sanitized report fields were recorded; no nonce, marker, native ID or local
 retained path was committed. No model/search was rerun. Documentation-only updates
 pass git diff --check; the existing 953-test offline result was not repeated.
+
+## Prepared cold-resume search UI probe — 2026-12-02
+
+This is preparation, not a live pass. The explicit command permits at most two
+subscription model turns and at most one fixed public lookup, with no retry:
+
+```bash
+python3 verify.py --run-live --probe-workflow-search-ui MODEL --search-resume
+```
+
+To reuse an explicitly selected JSON-enabled SearXNG test endpoint, add:
+
+```bash
+  --search-searxng https://127.0.0.1:8443 --search-ca-file /path/to/public-ca.pem
+```
+
+The first turn must finish without observed tool activity. The verifier records
+only that preparatory terminal observation, advances the synthetic preparation
+step, closes its App Server, and resumes the same durable thread through a fresh
+App Server. Resume itself must start no turn or lookup. The second turn may
+request the fixed public query; enter `/status` and then the exact freshly shown
+`/confirm-search TOKEN`. EOF, decline or cancel never count as a positive pass.
+The endpoint/CA options retain their usual explicit-trust and loopback limits.
+`--search-resume` is rejected without `--run-live` and the positive UI mode.
+
+Success requires all ten existing positive UI checks plus
+`preparationTerminalObserved`, `sameNativeThread` and `noReplayOnResume`.
+`modelTurnsRequested` must be 2, `searchRequestsObserved` 1 and `searchLaunches` 1.
+Returned source data creates no source-verification evidence; the second step
+stays CHECKING with its independent manual check pending. `g3Passed` stays false
+and actual model telemetry may remain null. The scratch/native thread remain
+retained; this does not prove cleanup, every resume race, active-turn recovery,
+arbitrary private-context isolation or factual claim/source accuracy.
+
+Offline real-pipe tests use a synthetic durable native server and fake HTTP
+collector. They cover the two-process/two-turn/one-lookup bound, fresh UI consent,
+preparation-time search rejection, EOF, failed lookup, mismatched resume identity,
+invalid CLI combinations and refusal to pass with only the original ten checks.
+No live model or external lookup was run while preparing this command.
+
+Validation: full offline discovery passed 969 tests in 150.381 seconds. The
+final identity-mismatch test was added after that discovery started; the final
+targeted resume-verifier suite passed 7 tests in 1.521 seconds. Diff whitespace
+checks passed. Runtime SHA-256 remains
+`6cd436a7409bc5d6059c6a6fa637e6c2cf30b47ca4437a48047c26720fcd3e7f`;
+verifier SHA-256 is
+`b30b609a80d0f27819fbf64c410a81fe5621db32350d729ef23e7250493df08f`.
