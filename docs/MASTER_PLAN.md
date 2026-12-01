@@ -1186,6 +1186,25 @@ HTTP query, other native tool paths, failure recovery or full G3. No model/searc
 was replayed while recording it. Next eligible work is bounded in-flight worker/
 HTTP cancellation and failure evidence, preserving unknown outcomes and no replay.
 
+2026-12-02 local synthetic TLS lifecycle coverage (P13, MOCK_VERIFIED):
+`tests/test_search_tls_lifecycle.py` runs the unchanged isolated runtime against
+an ephemeral loopback HTTPS peer using a generated one-day test certificate.
+It waits until the peer has received the complete POST before cancellation,
+withholds the reply until the worker is stopped, and verifies one request/launch,
+reaped process, removed launcher directory and an unknown-outcome error.
+Separate success, peer-disconnect and malformed-JSON cases exercise the actual
+TLS/worker/packet path without retries. The key stays in an ephemeral test
+directory and is never mounted into the worker or committed. This test requires
+OpenSSL and the existing bubblewrap profile; unsupported profiles only prove
+fail-closed rejection. This is local synthetic transport evidence, not a live
+SearXNG/native-UI cancellation result, query retraction or full G3. Next eligible
+work remains the broader cancellation/failure matrix and independent source
+quality evidence; automatic search stays gated.
+Validation: targeted lifecycle test passed all four subcases; full
+`python3 -m unittest discover -s tests -v` passed 954 tests in 125.163 seconds
+on the supported local profile. `git diff --check` passed. Runtime remains
+SHA-256 c2c9e9706c3da62a82d26d07bfc2fecd8bfa4aed7531dfb34b8d5e04a50dacc8.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that
