@@ -1267,6 +1267,25 @@ Validation after sharing the fixture: full
 on the supported local profile; `git diff --check` passed. Runtime SHA-256
 remains c2c9e9706c3da62a82d26d07bfc2fecd8bfa4aed7531dfb34b8d5e04a50dacc8.
 
+2026-12-02 combined lifecycle exits (P13, MOCK_VERIFIED): the existing combined
+TLS/UI test now also exercises operator EOF, synthetic native disconnection and
+synthetic native terminal completion after the HTTPS peer receives the POST.
+Each case observes responsive /status before the exit, exactly one request and
+worker, no released response or displayed candidates, retired consent, empty
+verification evidence, reaped worker and removed owned directory. Disconnect
+returns UI exit 1; the other observed exits return 0. All four lifecycle cases
+reuse the same fixture rather than adding a new runtime path. The targeted UI
+suite passed 30 tests in 4.083 seconds. This completes this local synthetic
+exit matrix, not real native-service lifecycle evidence, every failure race,
+private-context exclusion or full G3. No production behavior changed.
+The related `test_workflow_search*.py` suite passed 72 tests in 13.163 seconds;
+`git diff --check` passed. This test-only extension did not rerun the full suite
+or live inference. The preceding 956-test full result remains version-scoped.
+Next eligible P13 work is auditing the remaining context/tool-isolation and
+source-verification requirements against the recorded evidence, then requesting
+only the specific live evidence still missing; this exit matrix is not a reason
+to enable automatic search or claim G3 completion.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

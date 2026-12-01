@@ -276,6 +276,18 @@ class SearchUIUnitTests(unittest.TestCase):
 
 class SearchUIProcessTests(unittest.TestCase):
     def test_cancel_during_actual_isolated_tls_request(self):
+        self.isolated_tls_exit('cancel')
+
+    def test_eof_during_actual_isolated_tls_request(self):
+        self.isolated_tls_exit('eof')
+
+    def test_disconnect_during_actual_isolated_tls_request(self):
+        self.isolated_tls_exit('lookup-disconnect')
+
+    def test_terminal_during_actual_isolated_tls_request(self):
+        self.isolated_tls_exit('lookup-terminal')
+
+    def isolated_tls_exit(self, mode):
         with tempfile.TemporaryDirectory() as directory:
             context, ca = loopback_tls(Path(directory))
             if not Path('/usr/bin/bwrap').is_file() or any(not Path(p).exists() for p, _ in runtime.SEARCH_MOUNTS):
@@ -320,7 +332,7 @@ def lookup(*args, **kwargs):
 runtime.run_isolated_search=lookup
 ''' + DRIVER[DRIVER.index('try:\n code='):]
             try:
-                token = self.start(driver=driver)
+                token = self.start(mode if mode.startswith('lookup-') else 'normal', driver=driver)
                 self.assertFalse(received.is_set())
                 self.send('/confirm-search ' + token + '\n')
                 self.until(b'Search started')
@@ -328,8 +340,18 @@ runtime.run_isolated_search=lookup
                 position = len(self.captured)
                 self.send('/status\n')
                 self.until('เวลาในแชต'.encode(), position)
-                self.send('/cancel\n/exit\n')
+                if mode == 'eof':
+                    self.process.stdin.close()
+                    self.process.stdin = None
+                elif mode.startswith('lookup-'):
+                    (self.root / 'finish').touch()
+                    if mode == 'lookup-terminal':
+                        self.until('สถานะ: CHECKING'.encode())
+                        self.send('/exit\n')
+                else:
+                    self.send('/cancel\n/exit\n')
                 report = self.finish()
+                self.assertEqual(report['code'], 1 if mode == 'lookup-disconnect' else 0)
                 self.assertEqual(report['calls'], 1)
                 self.assertFalse(report['pending'])
                 self.assertFalse(report['running'])
