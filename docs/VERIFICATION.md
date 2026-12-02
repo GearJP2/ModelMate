@@ -6399,3 +6399,35 @@ checks passed. Runtime SHA-256 remains
 `6cd436a7409bc5d6059c6a6fa637e6c2cf30b47ca4437a48047c26720fcd3e7f`;
 verifier SHA-256 is
 `b30b609a80d0f27819fbf64c410a81fe5621db32350d729ef23e7250493df08f`.
+
+## User-run cold resume without accepted search consent — 2026-12-02
+
+The user supplied the prepared SearXNG/local-CA resume run at runtime
+`6cd436a7409bc5d6059c6a6fa637e6c2cf30b47ca4437a48047c26720fcd3e7f`,
+verifier `b30b609a80d0f27819fbf64c410a81fe5621db32350d729ef23e7250493df08f`
+and isolation diagnostic `d2322b8c47f9a1f31a49adce7e363e07dc4445f2a537ca891bfd5c7e03499f74`.
+The public CA fingerprint matches the previously recorded explicit local trust.
+
+Scoped live observations: preparationTerminalObserved, sameNativeThread and
+noReplayOnResume passed. The resumed native turn proposed the one fixed public
+query; searchRequestObserved, preview/status responsiveness, terminalObserved,
+privateFixtureUnchanged and noAutomaticVerification also passed. There were two
+model turns, one search request, zero lookups, no other observed tool activity,
+UI exit 0 and native completed terminal. The workflow remained CHECKING with
+the independent source check pending and the preparatory evidence stale.
+
+The first confirmation was rejected because /status had not been observed while
+that preview was pending. The user then entered /status, but no later accepted
+confirmation appears before the native terminal. queryConfirmed is false;
+uiConfirmationObserved, queryOnlyWorkerPayload, noLookupBeforeConsent and
+resultReturnedAsData remain unverified exactly as reported. No returned URL or
+HTTP failure is established. The model's statement that search had not returned
+does not override the controller's zero-launch report.
+
+This supplies cold-resume/control-path evidence, not a passed positive search
+resume probe, factual source verification, cleanup or full G3. Actual models
+remain null and scratch/native thread retained. No marker, token, evidence/native
+ID or retained local path is committed. No model/search was rerun to record it.
+The remaining positive case requires a fresh user-run bounded attempt: wait for
+the query preview, enter /status, then its exact /confirm-search token before the
+turn ends. Consumed/expired tokens from this run must not be replayed.

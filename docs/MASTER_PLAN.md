@@ -1377,6 +1377,20 @@ b30b609a80d0f27819fbf64c410a81fe5621db32350d729ef23e7250493df08f.
 Next eligible evidence is the user-run bounded --search-resume command, not a
 repeat of the one-turn positive lookup. Scratch/native thread remain retained.
 
+User-run resume control-path result (2026-12-02), scoped LIVE_VERIFIED:
+at runtime 6cd436a7, verifier b30b609a and diagnostic d2322b8c, preparatory
+completion, same native thread and zero replay on resume passed. The report
+observes two turns, one resumed search proposal, zero lookups, completed native
+terminal and no other tool activity; preview/status, unchanged fixture and no
+automatic verification passed. The first confirmation was rejected before a
+pending-preview /status observation; subsequent /status commands were not
+followed by accepted confirmation before terminal completion. queryConfirmed
+is false and all four lookup/confirmation checks stay unverified. This is not
+an HTTP failure or an overall positive resume pass. See VERIFICATION.md for
+sanitized evidence. Next eligible live case remains fresh confirmation after
+pending-preview /status, within the existing two-turn/one-lookup bound. No
+source quality, cleanup, G3 or default activation gate is advanced.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that
