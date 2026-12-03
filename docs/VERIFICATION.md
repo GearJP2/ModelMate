@@ -6431,3 +6431,38 @@ ID or retained local path is committed. No model/search was rerun to record it.
 The remaining positive case requires a fresh user-run bounded attempt: wait for
 the query preview, enter /status, then its exact /confirm-search token before the
 turn ends. Consumed/expired tokens from this run must not be replayed.
+
+## User-run positive cold-resume SearXNG probe — 2026-12-03
+
+The user supplied a fresh run with all thirteen WORKFLOW_SEARCH_RESUME_KEYS
+passed, at runtime SHA-256
+`6cd436a7409bc5d6059c6a6fa637e6c2cf30b47ca4437a48047c26720fcd3e7f`,
+verifier `b30b609a80d0f27819fbf64c410a81fe5621db32350d729ef23e7250493df08f`
+and diagnostic `d2322b8c47f9a1f31a49adce7e363e07dc4445f2a537ca891bfd5c7e03499f74`.
+The explicit local CA fingerprint was
+`c5b9843c09fc4e771aba8b9b341c323e32e4e3a65adb2be5ddbe1d62e91cf2ae`.
+
+This is scoped LIVE_VERIFIED: preparatory completion, same durable native thread
+across cold reconnect and no replay on resume passed. The resumed turn proposed
+one fixed public query; the user entered /status while its preview was pending,
+then the exact fresh confirmation. Query-only worker payload, no lookup before
+consent, source-data reply, responsive UI, unchanged fixture, no automatic
+verification and terminal observation all passed. Counts: two requested model
+turns, one search request and one lookup; queryConfirmed true, no other observed
+tool activity, UI exit 0, native completed terminal and probeStage finished.
+
+The controller displayed unverified candidates and the model cited the first
+returned URL. Independent verification stayed pending in CHECKING, and the
+restored preparatory evidence stayed stale. reportedModels is null; requested
+model/effort must not be treated as independently observed dispatch. Scratch and
+native thread remain retained. g3Passed remains false. This does not establish
+factual claim/source accuracy, active-turn recovery, cleanup, all native tool
+channels, arbitrary private contexts or the full lifecycle/failure matrix.
+The earlier no-confirmation run remains distinct historical evidence.
+
+Only sanitized observations and exact version hashes are recorded; no marker,
+token, evidence/native ID or retained local path is committed. No inference or
+HTTP was rerun to record this result. Documentation-only diff checks passed;
+the existing offline suite was not repeated. The positive cold-resume case no
+longer needs repetition; next eligible evidence concerns the remaining named
+G3 boundaries and independent source quality, not another identical lookup.

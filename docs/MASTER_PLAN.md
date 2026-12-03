@@ -1391,6 +1391,21 @@ sanitized evidence. Next eligible live case remains fresh confirmation after
 pending-preview /status, within the existing two-turn/one-lookup bound. No
 source quality, cleanup, G3 or default activation gate is advanced.
 
+User-run positive cold resume (2026-12-03), scoped LIVE_VERIFIED: all thirteen
+resume/UI checks passed at runtime 6cd436a7, verifier b30b609a and diagnostic
+d2322b8c with the recorded explicit local CA. Preparatory completion, same native
+thread and no replay passed; the user then entered pending-preview /status and
+fresh exact confirmation. Two model turns, one search request and one lookup
+were observed, with query-only payload, source reply, no automatic verification,
+unchanged fixture and completed terminal. The model cited the first returned
+URL; independent verification remains pending in CHECKING. Actual dispatch is
+still null, scratch/native thread retained and g3Passed false. This closes the
+bounded positive cold-resume evidence case, not active-turn recovery, all tools,
+source accuracy, cleanup or full G3. The prior no-confirmation run is preserved.
+See VERIFICATION.md for full hashes and scope. No model/HTTP was rerun or runtime
+changed while recording it. Next eligible work addresses remaining G3/source
+quality and release dependencies, without repeating this passed lookup.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that
