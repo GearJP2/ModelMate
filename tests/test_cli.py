@@ -159,8 +159,8 @@ finally:
 
 
 class SubprocessShellTests(unittest.TestCase):
-    def spawn(self, fake=False):
-        source = ('import sys;sys.path.insert(0,' + repr(str(ROOT / 'tests')) + ');' + FAKE_CHAT)
+    def spawn(self, fake=False, *, fake_source=FAKE_CHAT):
+        source = ('import sys;sys.path.insert(0,' + repr(str(ROOT / 'tests')) + ');' + fake_source)
         command = [sys.executable, '-u', '-c', source] if fake else [sys.executable, '-u', str(ROOT / 'modelmate.py')]
         p = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              cwd=ROOT)
@@ -206,6 +206,25 @@ class SubprocessShellTests(unittest.TestCase):
         self.assertEqual(p.returncode, 0, stderr)
         self.assertIn(b'ask_to_escalate', stdout)
         self.assertIn('ไม่รู้จักคำสั่ง'.encode(), stdout)
+
+    def test_invalid_terminal_bytes_discard_only_that_line_without_submission(self):
+        p = self.spawn(fake=True)
+        stdout, stderr = p.communicate(b'\xffsynthetic prompt\n/status\n/exit\n', timeout=3)
+        self.assertEqual(p.returncode, 0, stderr)
+        self.assertIn(b'Invalid UTF-8 input discarded', stdout)
+        self.assertIn(b'"active": false', stdout)
+        self.assertNotIn(b'ACTION ', stdout)
+        self.assertNotIn(b'synthetic prompt', stdout)
+
+    def test_invalid_controller_utf8_still_stops_instead_of_discarding_events(self):
+        source = FAKE_CHAT.replace("os.write(w,(json.dumps(event)+'\\n').encode())", "os.write(w,bytes([255,10]))")
+        self.assertNotEqual(source, FAKE_CHAT)
+        p = self.spawn(fake=True, fake_source=source)
+        stdout, stderr = p.communicate(b'task\n', timeout=3)
+        self.assertEqual(p.returncode, 1, stderr)
+        self.assertIn(b'UnicodeDecodeError', stdout)
+        self.assertNotIn(b'Invalid UTF-8 input discarded', stdout)
+        self.assertNotIn(b'allow_model', stdout)
 
     def test_input_remains_responsive_during_stream_and_approval(self):
         p = self.spawn(fake=True)

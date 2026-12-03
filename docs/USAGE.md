@@ -74,6 +74,11 @@ Preflight ไม่ใช่การจอง quota หรือ hard spending 
 - ไม่มี patch preview, คำขอซ้อน หรือคำขอที่ยังไม่รองรับ จะปฏิเสธ/หยุด
 - คง managed restrictions; ไม่อ้างว่า native readable roots จำกัดเฉพาะโปรเจกต์
 
+ถ้า server เสนอ `cancel` แทน `decline` สำหรับคำสั่ง การปฏิเสธจะใช้ `cancel`
+และหยุด turn ด้วย โดย preview จะแสดง `denialDecision` ก่อนตอบ token
+ถ้าเสนอทั้งสองแบบจะใช้ `decline` การปฏิเสธยังบันทึกเป็น declined ไม่ใช่การอนุมัติ
+พฤติกรรมนี้ใช้กับ manual chat และ experimental workflow approval; ไม่รันงานซ้ำเอง
+
 ปิด hosted web search, apps/plugins และ agents ผ่าน config ของเส้นทาง live
 แต่ยังไม่อ้างว่าเป็น universal no-tools isolation; native local tools ยังมีได้
 project/user Codex configuration และ managed policy ยังมีผล
@@ -400,6 +405,9 @@ python3 modelmate.py --workflow examples/explain-lists.json --role-model standar
 ต้องมี HTTP(S) URL และ finding ที่ไม่ว่าง; การมี URL อย่างเดียวไม่ใช่หลักฐานว่า claim ถูกต้อง
 URL และ finding ถูกเก็บใน local checkpoint จึงไม่ควรใส่ credential หรือข้อมูลลับ
 ใช้ `fail` เมื่อแหล่งข้อมูลไม่รองรับ และ `unknown` เมื่อยังตรวจไม่ได้
+ตัวอย่าง public diagnostic ที่แยก claim ถูก/ผิดอยู่ใน `examples/source-checks.json`;
+ดูขั้นตอนตรวจด้วยผู้ใช้ใน [VERIFICATION.md](VERIFICATION.md#prepared-independent-source-check-workflow--2026-12-03)
+ตัวอย่างนี้ไม่ใช่ automated fact checking หรือชุดประเมินคุณภาพทั่วไป
 คำตอบของโมเดลไม่เรียกคำสั่งนี้เอง และใช้คำสั่งนี้แทน test/lint exit code ไม่ได้
 
 เมื่อ Codex ยืนยันว่า turn จบ โปรแกรมบันทึกผล test/lint ที่ตรวจว่าตรงกับคำสั่ง
@@ -972,7 +980,120 @@ python3 "$HOME/Coding/Hobby/ModelMate/modelmate.py" --search-wikipedia th
 ภาษาอังกฤษได้ ข้อความตัวอย่างเป็นข้อมูลจากแหล่งค้นหา ส่วนการใช้เป็นหลักฐาน
 ควรเปิดบทความและตรวจแหล่งที่อ้างในบทความอีกครั้ง
 
+หน้าจอยืนยันจะแสดงที่มาคำค้นด้วย การพิมพ์หรือป้อนคำค้นไม่ได้รับรองว่าข้อความ
+เป็นข้อมูลสาธารณะ จึงยังต้องตรวจข้อความและปลายทางก่อนยืนยันทุกครั้ง
+ส่วน adapter ภายในสำหรับข้อเสนอจาก workflow ถือว่าคำค้นอาจมีข้อมูลส่วนตัว
+และต้องยืนยันใหม่เช่นกัน การเตรียม adapter นี้ยังไม่เปิดค้นอัตโนมัติใน workflow
+
+prototype ภายในสามารถรับคำขอค้นที่ผูกกับ workflow turn และส่งผลกลับเป็นข้อมูลได้แล้ว
+มี prototype event-loop ที่แสดงคำค้น/ปลายทางและรอ `/confirm-search TOKEN` หรือ
+`/decline-search TOKEN` แยกจากรหัส model/native tools ระหว่างรอยังรับสถานะและ
+terminal/disconnect ได้ รหัสใช้ครั้งเดียวและหมดอายุตาม attempt; ต้องกด Enter
+คำสั่งที่ขาด newline ตอน EOF จะถูกทิ้งโดยไม่อนุมัติ
+หลังยืนยัน prototype จะ collect lookup แยกจากลูปหน้าจอ จึงยังรับ `/status` และ
+`/cancel` ได้ การยกเลิก, EOF, terminal, disconnect หรือหมดเวลา attempt จะขอหยุด
+worker และไม่ส่งผลที่มาถึงภายหลังกลับเป็น success คำค้นอาจส่งออกไปแล้วก่อนยกเลิก
+จึงไม่รับรองว่าย้อนการส่ง HTTP ได้ และไม่ retry อัตโนมัติ
+เส้นทางนี้ผ่าน offline tests; ยังไม่มี CLI flag เปิดใช้ ไม่รองรับ resume
+และยังต้องผ่าน live UI และ G3 ที่เหลือก่อนเปิดใช้
+
+ตรวจเส้นทาง workflow search แบบจำกัดขอบเขตได้ด้วย diagnostic:
+
+```bash
+python3 verify.py --run-live --probe-workflow-search MODEL
+```
+
+คำสั่งนี้ใช้ quota สูงสุดหนึ่ง work turn และค้น Wikipedia สาธารณะไม่เกินหนึ่งครั้ง
+ด้วยคำค้นตายตัว `Python programming language` จะวาง private marker สังเคราะห์
+ใน work context แล้วขอ SEARCH token ใหม่ก่อนส่งคำค้น ไม่ใช้ข้อมูลส่วนตัวจริง
+เมื่อไฟล์ที่ isolation profile ต้องใช้หรือการสร้าง socket ไม่พร้อม จะหยุดก่อนเปิดบัญชีหรือโมเดล
+EOF/CANCEL/รหัสเก่าหรือเวลาเกินไม่อนุมัติ ไม่ retry และไม่อนุมัติ native tools อื่น
+รายงานตรวจ payload ที่ส่งจริงและผลที่กลับเป็น source candidate ไม่เชื่อคำอ้างของโมเดล
+scratch/native thread จะคงไว้ถ้าถูกสร้าง; ไม่อ้างว่าลบครบหรือผ่าน G3 ทั้งหมด
+ผล user-run แบบจำกัดขอบเขตผ่านแล้วตาม VERIFICATION.md แต่ยังไม่เปิดค้นอัตโนมัติผ่าน runtime CLI
+
+### ตรวจ workflow search ผ่าน UI จริงแบบจำกัดขอบเขต
+
+```bash
+python3 verify.py --run-live --probe-workflow-search-ui MODEL
+```
+
+diagnostic นี้ใช้ `run_chat` และ event loop เดียวกับ prototype ภายใน โดยเริ่ม
+work turn สังเคราะห์ไม่เกินหนึ่งครั้ง และค้น `Python programming language`
+ที่ en.wikipedia.org ไม่เกินหนึ่งครั้ง จึงใช้ subscription quota เมื่อสั่งรัน
+หลังหน้าจอแสดงคำค้น/ปลายทางและรหัสจริง ให้พิมพ์ `/status` แล้ว Enter ก่อน
+จากนั้นตรวจคำค้นอีกครั้งและพิมพ์ `/confirm-search` พร้อมรหัสที่แสดง แล้ว Enter
+หรือใช้ `/decline-search` พร้อมรหัสเพื่อไม่ส่งคำค้น
+
+verifier ไม่เติมรหัสหรืออนุมัติให้เอง ไม่รับ `/next`, `/approve`, `/verify`
+หรือ prompt เพิ่มเติม รหัสเก่า, EOF, cancel และ timeout ไม่อนุมัติ ไม่ retry
+เมื่อพบ terminal จะจบเองและพิมพ์รายงาน JSON; scratch/native thread ที่สร้างไว้
+จะคงอยู่ ไม่อ้าง cleanup ค้นหาต้องได้ผลจริงและตรวจ payload/source reply จริง
+รวมกับ preview, `/status` ระหว่างรอ และการยืนยันผ่าน UI จึงผ่าน scoped checks
+
+ผล user-run วันที่ 2026-11-30 ผ่าน scoped checks ทั้งสิบข้อแล้ว แต่คำตอบโมเดล
+ยังไม่ได้อ้าง URL การอ่าน metadata ของ turn เดิมยืนยันว่า server เก็บผลค้นหา
+สำเร็จแล้ว แต่ยังไม่พิสูจน์การใช้ผลหรือคุณภาพการอ้างอิง
+prototype UI รุ่นใหม่จะแสดงชื่อ ข้อความตัวอย่าง และ URL จาก packet ที่ controller
+ตรวจแล้วโดยตรง พร้อมป้าย unverified source data ให้ผู้ใช้เปิดตรวจต่อ
+ส่วนการแสดงรายการใหม่นี้มี offline evidence เท่านั้น ไม่รับรองคำกล่าวของโมเดล
+และไม่แทน full G3, ชุด live cancellation ทั้งหมด,
+live SearXNG, arbitrary-context privacy หรือ resume
+ไม่มีการเปิดค้นอัตโนมัติใน runtime CLI จากผล diagnostic นี้
+
+ตรวจ workflow UI กับ SearXNG ที่กำหนดเองได้ด้วย verifier เดิม:
+
+```bash
+python3 verify.py --run-live --probe-workflow-search-ui MODEL \
+  --search-searxng https://127.0.0.1:8443 \
+  --search-ca-file /path/to/public-ca.pem
+```
+
+คำสั่งนี้ใช้ quota ไม่เกินหนึ่ง work turn และส่งคำค้นสาธารณะตายตัวไม่เกินหนึ่งครั้ง
+เมื่อ preview แสดง source, host, query และ CA fingerprint ให้พิมพ์ `/status`
+ก่อน แล้วตรวจข้อมูลและ `/confirm-search TOKEN` หรือ `/decline-search TOKEN`
+ไม่เติมรหัสให้เอง คำสั่งเพิ่มงานหรือรับรองผลตรวจถูกปิดใน verifier
+CA/endpoint เปลี่ยนแล้วรหัสเดิมใช้ไม่ได้ โมเดลเลือกได้เฉพาะคำค้น ไม่ได้เลือก trust
+หากเป็น trusted HTTPS instance ที่ใช้ CA ระบบ ให้ละ `--search-ca-file`
+ตัวเลือกสองตัวนี้ใช้กับ live UI verifier เท่านั้น ไม่เปิด search ใน runtime CLI
+ผล user-run วันที่ 2026-12-01 ผ่านสิบ scoped checks ของ workflow SearXNG แล้ว
+UI แสดง candidates และโมเดลอ้าง URL แรกได้ โดยยังไม่ตรวจ factual quality
+หรือผ่าน G3 ทั้งหมด ตาม hash และข้อจำกัดใน VERIFICATION.md
+
+ตรวจการปฏิเสธหรือยกเลิกก่อนส่งคำค้นได้โดยเพิ่ม `--search-decision decline`
+หรือ `--search-decision cancel` ให้คำสั่ง live UI verifier เดิม แต่ละคำสั่งใช้ quota
+สูงสุดหนึ่ง work turn และห้ามเริ่ม lookup โหมดนี้ไม่รับ `/confirm-search`
+แม้รหัสถูกต้อง และมี guard ที่ collector อีกชั้น ไม่ส่งคำค้นให้ SearXNG
+
+เมื่อ preview ปรากฏ ให้พิมพ์ `/status` แล้วเลือกตามเคส:
+
+- `decline`: พิมพ์ `/decline-search TOKEN` ที่ตรงกับรหัสบนหน้าจอ
+- `cancel`: พิมพ์ `/cancel` ต้องพบ native terminal `interrupted` จึงผ่าน
+
+EOF, token เก่า, การทำคนละเคส หรือไม่มี native terminal ไม่ถือว่าผ่านการทดสอบ
+หากปฏิเสธ/หยุดก่อน `/status` ระบบยังหยุดให้ แต่รายงาน UI evidence เป็น unverified
+รายงาน negative ใช้สิบ checks ของการไม่ค้นและการหยุด ไม่ใช้ชุด checks ของการค้นสำเร็จ
+`queryConfirmed: false` และ `searchLaunches: 0` เป็นผลที่คาดไว้สำหรับเคสนี้
+เคส decline ผ่าน user-run สิบ negative checks แล้วเมื่อ 2026-12-01 โดยไม่มี lookup
+เคส cancel ผ่าน user-run สิบ negative checks พร้อม native terminal interrupted แล้ว
+เช่นกันเมื่อ 2026-12-01; ไม่แทนการยกเลิก HTTP ที่ส่งไปแล้ว หรือ G3 ทั้งหมด
+
+หากรายงานเป็น `uiExitCode: 1` และ checks ยัง unverified ให้เก็บบรรทัด
+`Terminal หยุด [...]` เดิมไว้เพื่อวิเคราะห์ ไม่ต้องรันซ้ำเพื่อให้ได้สีเขียว
+verifier รุ่นใหม่ใส่ `diagnostic` และ `diagnosticLocation` จาก error ที่ UI จับไว้
+โดยไม่เก็บข้อความ error ดิบหรือ traceback ที่อาจมีข้อมูลส่วนตัว
+`searchLaunches: 0` อย่างเดียวไม่ใช่หลักฐานว่าเคสปฏิเสธผ่านครบ
+
+เมื่อ stdin มีบรรทัดที่ไม่ใช่ UTF-8 โปรแกรมจะแจ้ง
+`Invalid UTF-8 input discarded; nothing authorized` และทิ้งทั้งบรรทัด
+ให้พิมพ์คำสั่งใหม่ทั้งบรรทัดภายใน attempt เดิม ไม่ต้องเริ่ม model turn ใหม่
+โปรแกรมไม่ลบ byte เสียเพื่อประกอบเป็นคำสั่ง และไม่อนุมัติจากบรรทัดนั้น
+หาก EOF จะทิ้งข้อมูลผิดรูปแบบแล้วขอยกเลิกตามปกติ ส่วน error ของ protocol/
+controller ยังหยุดและคงผลเป็น unknown ตามเดิม
+
 ### ค้นเว็บทั่วไปผ่าน SearXNG
+
+สถานะ instance ทดสอบบนเครื่องนี้และคำสั่งดูแลอยู่ใน [SEARXNG_LOCAL.md](SEARXNG_LOCAL.md)
 
 ```bash
 python3 modelmate.py --search-web https://YOUR-SEARXNG-HOST
@@ -985,6 +1106,28 @@ SearXNG อาจส่งคำค้นต่อให้เครื่อง
 ModelMate อ่านเฉพาะคำค้นที่คุณป้อนในคำสั่งนี้ และจะไม่เปิดลิงก์ผลลัพธ์เอง
 เมื่อ JSON ถูกปิดหรือเซิร์ฟเวอร์เปลี่ยนปลายทาง การค้นจะหยุดและแจ้งข้อผิดพลาด
 [เอกสาร Search API](https://docs.searxng.org/dev/search_api.html)
+
+สำหรับตรวจ isolated launcher โดยไม่ใช้โมเดล มี diagnostic แยก:
+
+```bash
+python3 search_isolation_probe.py --live-searxng https://YOUR-SEARXNG-HOST
+```
+
+สำหรับ instance ทดสอบบน loopback ที่ใช้ CA ของตนเอง diagnostic รองรับ
+`--ca-file PUBLIC_PEM_CA` ร่วมกับ `--live-searxng https://127.0.0.1:PORT` เท่านั้น
+ต้องตรวจ fingerprint CA พร้อมคำค้นก่อนพิมพ์ token และยังตรวจ TLS/hostname ตามเดิม
+ไม่ติดตั้ง CA ลงระบบ ไม่รับ private key และไม่รองรับตัวเลือกนี้ใน runtime CLI
+ดู endpoint และไฟล์ CA ของ instance นี้ใน [SEARXNG_LOCAL.md](SEARXNG_LOCAL.md)
+
+ต้องมี instance ที่คุณดูแลหรือเชื่อถือและเปิด JSON ก่อน คำสั่งนี้แสดง host และ
+คำค้นสาธารณะตายตัว `Python programming language` แล้วขอ token SEARCH ใหม่
+ก่อนค้นเพียงครั้งเดียว ไม่มี retry ไม่เรียกบัญชีหรือโมเดล และไม่ใช้ inference quota
+instance อาจส่งคำค้นต่อให้ search engines ของมัน ผล JSON เป็นรายงานตรวจเท่านั้น
+ไม่แสดงเนื้อหาผลค้น และ `g3Passed` ยังเป็น false แม้ scoped check ผ่าน
+default `python3 search_isolation_probe.py` ยังเป็น local diagnostic ที่ไม่เรียก HTTP
+ผล user-run วันที่ 2026-12-01 ผ่าน isolated SearXNG JSON lookup จริงหนึ่งครั้งบน
+loopback HTTPS พร้อม CA ที่ระบุแล้ว ตาม hash และขอบเขตใน VERIFICATION.md
+ยังไม่พิสูจน์ private-workflow integration หรือผ่าน G3 ทั้งหมด
 
 ### นำผลค้นเข้าแผนใหม่
 

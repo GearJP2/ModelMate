@@ -209,6 +209,76 @@ class LiveWikipediaProbeTests(unittest.TestCase):
         self.assertEqual(report['modelTurnsRequested'],0)
         launch.assert_not_called()
 
+    def test_searxng_confirmation_uses_one_fixed_query_and_redacts_results(self):
+        results = [dict(title='PRIVATE-TITLE', excerpt='PRIVATE-BODY', url='https://example.org/reference')]
+        output = io.StringIO()
+        with patch.object(isolation.secrets, 'token_hex', return_value='deadbeef'), \
+                patch.object(isolation, 'run_isolated_search', return_value=results) as launch:
+            report = isolation.live_searxng('https://search.example.org:8443/',
+                self.input_file('SEARCH deadbeef\nPRIVATE-HISTORY\n'), output)
+        launch.assert_called_once_with('Python programming language', 'search.example.org:8443', 'SearXNG')
+        self.assertEqual(report['status'], 'scoped_live_verified')
+        self.assertEqual(report['scope'], 'isolated_searxng_dns_tls_only')
+        self.assertEqual(report['searchLaunches'], 1)
+        self.assertEqual(report['modelTurnsRequested'], 0)
+        self.assertFalse(report['g3Passed'])
+        self.assertTrue(report['checks']['resultPacketValidated'])
+        self.assertIn('search.example.org:8443', output.getvalue())
+        self.assertIn('forward', output.getvalue())
+        for private in ('PRIVATE-', 'deadbeef', 'search.example.org'):
+            self.assertNotIn(private, json.dumps(report))
+
+    def test_searxng_bad_origin_cancel_and_missing_socket_never_launch(self):
+        for origin in ('http://search.example.org', 'https://user:PRIVATE-PASS@search.example.org',
+                       'https://search.example.org/search', 'https://search.example.org:0'):
+            with self.subTest(origin=origin), patch.object(isolation, 'run_isolated_search') as launch:
+                output = io.StringIO()
+                report = isolation.live_searxng(origin, self.input_file(''), output)
+                self.assertEqual(report['reason'], 'invalid_searxng_origin')
+                self.assertEqual(report['searchLaunches'], 0)
+                self.assertEqual(output.getvalue(), '')
+                self.assertNotIn('PRIVATE-PASS', json.dumps(report))
+                launch.assert_not_called()
+        for answer in ('', 'CANCEL\n', 'SEARCH stale\n', 'SEARCH deadbeef'):
+            with patch.object(isolation.secrets, 'token_hex', return_value='deadbeef'), \
+                    patch.object(isolation, 'run_isolated_search') as launch:
+                report = isolation.live_searxng('https://search.example.org', self.input_file(answer), io.StringIO())
+                self.assertEqual(report['status'], 'cancelled')
+                launch.assert_not_called()
+        with patch.object(isolation.secrets, 'token_hex', return_value='deadbeef'), \
+                patch.object(isolation, 'probe_socket_creation', return_value=False), \
+                patch.object(isolation, 'run_isolated_search') as launch:
+            report = isolation.live_searxng('https://search.example.org',
+                self.input_file('SEARCH deadbeef\n'), io.StringIO())
+            self.assertEqual(report['reason'], 'host_socket_capability_unavailable')
+            self.assertEqual(report['searchLaunches'], 0)
+            launch.assert_not_called()
+
+    def test_searxng_failed_empty_and_invalid_results_never_retry(self):
+        for result in (isolation.ProbeError('PRIVATE-TRACE'), [],
+                       [dict(title='invalid', excerpt='', url='file:///PRIVATE-FILE')]):
+            options = dict(side_effect=result) if isinstance(result, Exception) else dict(return_value=result)
+            with patch.object(isolation.secrets, 'token_hex', return_value='deadbeef'), \
+                    patch.object(isolation, 'run_isolated_search', **options) as launch:
+                report = isolation.live_searxng('https://search.example.org',
+                    self.input_file('SEARCH deadbeef\n'), io.StringIO())
+                self.assertEqual(report['status'], 'unverified')
+                self.assertEqual(report['searchLaunches'], 1)
+                self.assertNotIn('PRIVATE-', json.dumps(report))
+                self.assertEqual(launch.call_count, 1)
+
+    def test_searxng_cli_is_opt_in_and_exclusive(self):
+        with patch.object(isolation, 'probe'), patch.object(isolation, 'live_wikipedia') as wiki, \
+                patch.object(isolation, 'live_searxng', return_value={'status': 'cancelled'}) as live, \
+                patch('sys.stdout', new_callable=io.StringIO):
+            self.assertEqual(isolation.main(['--live-searxng', 'https://search.example.org']), 2)
+            self.assertEqual(live.call_args.args[0], 'https://search.example.org')
+            wiki.assert_not_called()
+        with patch.object(isolation, 'live_searxng') as live, patch('sys.stderr', new_callable=io.StringIO):
+            with self.assertRaises(SystemExit):
+                isolation.main(['--live-searxng', 'https://search.example.org', '--live-wikipedia', 'en'])
+            live.assert_not_called()
+
 
 class SocketCapabilityTests(unittest.TestCase):
     def test_capability_probe_never_connects_binds_sends_or_resolves(self):

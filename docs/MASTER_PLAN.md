@@ -211,11 +211,11 @@ Session grant ที่ขยายสิทธิ์ต้องชัดเจ
 | P06 | Plan schema / policy routing | P04, P05 | MOCK_VERIFIED: explicit plan validation and selected-model draft; default prompt entry/live draft remain open; no decision classifier | จำเป็น |
 | P07 | สามโหมดและ grants | P06 | MOCK_VERIFIED (offline policy) | จำเป็น |
 | P08 | Terminal chat shell | P02, P07 | IN_PROGRESS: explicit-plan CLI/command-check happy path user LIVE_VERIFIED; broader routing/recovery pending | ไม่จำเป็นถ้าไม่แตะ policy |
-| P09 | Tool approval UI และ enforcement | P03, P08 | IN_PROGRESS: native command/patch UI MOCK_VERIFIED | จำเป็น |
+| P09 | Tool approval UI และ enforcement | P03, P08 | IN_PROGRESS: command/patch accept/deny scoped LIVE_VERIFIED; broader G2 open | จำเป็น |
 | P10 | Workflow / checks / correction limit | P07, P09 | IN_PROGRESS: explicit-plan command-check happy path user LIVE_VERIFIED; broader permission/recovery gates pending | จำเป็น |
 | P11 | Local session persistence | P02 | MOCK_VERIFIED: storage API และ manual live checkpoints | ตรวจ data loss/privacy |
 | P12 | Resume / cancel / delete | P10, P11 | IN_PROGRESS: manual resume and synthetic tool recheck happy paths scoped LIVE_VERIFIED; native workflow cancellation scoped LIVE_VERIFIED; synthetic two-root scoped cleanup LIVE_VERIFIED | จำเป็น |
-| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: Thai Wikipedia lookup scoped LIVE_VERIFIED; SearXNG general search MOCK_VERIFIED; hosted search remains disabled | จำเป็น |
+| P13 | Web privacy boundary | P03, P09 | IN_PROGRESS: isolated Wikipedia and bound workflow-search handoff scoped LIVE_VERIFIED; UI preview/status/consent scoped LIVE_VERIFIED; isolated local SearXNG and SearXNG workflow UI scoped LIVE_VERIFIED; pre-consent decline/cancel scoped LIVE_VERIFIED; in-flight cancellation MOCK_VERIFIED; source-use quality and broader G3 open; hosted search remains disabled | จำเป็น |
 | P14 | Metrics และรายงาน | P10, P11 | IN_PROGRESS: local session elapsed/attempts/requested selections MOCK_VERIFIED; usage/backend telemetry unknown | ไม่จำเป็นถ้าไม่แตะ policy |
 | P15 | ติดตั้งและเอกสารผู้ใช้ | P08, P12, P14 | IN_PROGRESS: standalone install/help/preview/alias MOCK_VERIFIED; full release guide follows remaining gates | ตรวจคำกล่าวอ้าง |
 | P16 | End-to-end / evaluation / release | P01–P15 | IN_PROGRESS: scoped evaluation pilots and requirement coverage audit; release dependencies/gates remain open | จำเป็น |
@@ -478,6 +478,86 @@ entries require a recognized change kind and valid rename metadata. Relevant
 generated schemas match between CLI 0.171.0 and installed 0.172.0; that comparison
 does not establish live 0.172.0 compatibility.
 
+P09 user-run command probe (2026-11-27), IN_PROGRESS: Codex 0.172.0 at runtime
+SHA-256 `27f3568ed35d617a0fc7c04f0b0b79ee40ba1e8a320cee443e4274ea897b72f1`
+returned all seven checks unverified, phase approve and diagnostic ProbeError.
+No G2 pass is claimed. The retained checkpoint has a bound turn and interrupted
+history, but does not identify the original exception. The verifier now reports
+a fixed probe stage and a source-only exception location, without raw messages,
+payloads, paths or IDs. Forty-one targeted and 782 full offline tests passed;
+this diagnostic change was not live-retried and does not relax approval policy.
+
+P09 experimental command metadata compatibility (2026-11-27), MOCK_VERIFIED:
+the user's next probe located rejection at native_tool_request's unknown-field
+check. A fresh Codex 0.172.0 schema export with --experimental reveals optional
+additionalPermissions and availableDecisions, absent from the earlier default
+schema review. The shared parser now accepts a null permission overlay and
+requires plain accept/decline when decisions are supplied; other offered choices
+are never selected. Non-null overlays, unknown fields and unsupported scopes
+remain declined. The synthetic reproduction failed at the same old source line
+and now completes both cases; 46 targeted tests passed. No live retry/pass is
+claimed, and the original request's exact extra fields were not retained.
+
+P09 unsupported-scope diagnosis (2026-11-27), IN_PROGRESS: the user reran the
+updated runtime bbf5a711 and reached the scope-rejection guard at line 3163,
+after optional-field validation. All seven checks stayed unverified. The old
+report does not distinguish kind/callback/environment/network/root/permission
+overlay, and retained artifacts did not recover the original request. The shared
+parser now attaches only the fixed rejected scope names to the same ProbeError;
+the verifier reports an allowlisted unsupportedApprovalScopes array. No scope is
+newly accepted, no value is emitted, and no live replay was run. Forty-seven
+targeted tests passed; the next live attempt must be explicitly chosen.
+
+P09 explicit local environment compatibility (2026-11-28), MOCK_VERIFIED:
+the latest user-run probe at runtime cd764b6c identifies environmentId as the
+only rejected scope; all seven checks remain unverified. Installed 0.172.0's
+experimental schema describes it as the command execution environment. Upstream
+reserves literal `local` for its local environment and disallows remote providers
+from registering that name. The shared parser now accepts only absent/null or
+exact `local`, displays the value in the command approval preview, and retains
+all other scope guards. No environment is selected or changed by this client.
+Forty-nine targeted tests pass, including both synthetic verifier decisions and
+rejection of remote/malformed values. The user's result does not expose the
+actual value; a nonlocal value will still be rejected. Current live success and
+the rest of G2 remain unverified; no inference replay was run by the agent.
+
+P09 advertised denial compatibility (2026-11-28), MOCK_VERIFIED: the next
+user-run probe at runtime dc4d2ac7 passed the scope guard and stopped at the
+availableDecisions guard (line 3175); all seven checks remain unverified. That
+report does not contain the offered choices. Installed protocol and upstream
+support cancel (deny plus interrupt) alongside decline (deny plus continue).
+The shared parser now requires plain accept and either supported denial; it
+prefers decline and otherwise maps controller denial to advertised cancel.
+The preview identifies this behavior and the durable controller verdict stays
+declined. Manual, workflow, default rejection and verifier paths are updated;
+session/policy decisions remain inert. Fifty-three targeted tests pass, including
+synthetic accept/cancel with interrupted terminal status. Missing accept-once
+still rejects and now emits only recognized decision names in diagnostics.
+No live replay or G2 pass is claimed.
+
+P09 command accept/deny milestone (2026-11-28), scoped LIVE_VERIFIED:
+the user-run verifier at commit 5a9ab6a's exact runtime/verifier hashes reports
+all seven checks passed. Approve completed with the bounded marker; deny ended
+interrupted with no marker. Before-consent absence, durable decisions,
+single-use confirmation and unchanged sentinel passed. Reported models remain
+null; only requested gpt-6.1-sol/low is known. Scratch/native threads are retained.
+This verifies the scoped command path, not patch approval, every permission kind,
+interactive Terminal timing, all disconnect/recovery paths or cleanup. P09/G2
+remain IN_PROGRESS. The next prepared independent live check is the bounded
+patch accept/deny verifier, explicitly chosen by the user; no automatic replay.
+
+P09 patch accept/deny milestone (2026-11-28), scoped LIVE_VERIFIED: the user-run
+patch verifier at the same 5a9ab6a runtime/verifier hashes passed all seven checks.
+Approve completed with the bounded marker addition; deny completed without it.
+Pre-consent absence, durable decisions, single-use confirmation and unchanged
+sentinel passed. Reported models remain null and scratch/native threads retained.
+The completed denial is a terminal observation, not an approval. Both bounded
+command and patch paths now have live evidence; P09/G2 remain IN_PROGRESS for
+other permission/failure paths, interactive timing and lifecycle coverage.
+An independent next check is the existing zero-inference isolated Wikipedia
+probe from a normal capable Terminal, with fresh explicit SEARCH confirmation;
+it neither replays the failed agent-profile lookup nor completes G3 by itself.
+
 Manual patch approval hardening: each token retains its thread/turn/item and
 displayed diff. A changed, invalid, completed or type-reused item immediately
 declines the pending request and expires the token, even if the old diff returns.
@@ -679,6 +759,35 @@ resume missing thread/account mismatch, duplicate delete, partial delete failure
 
 ### P13 — Private-context web search
 
+2026-11-29 normal-Terminal scoped live result: the user ran
+`python3 search_isolation_probe.py --live-wikipedia en` with fresh confirmation.
+At runtime 7f32dce4 and probe 63eaaca0, it reports scoped_live_verified,
+resultsAvailable/canonicalSourceUrls true, searchLaunches 1 and modelTurnsRequested
+0. g3Passed remains false. This supplies actual isolated Wikipedia DNS/TLS
+evidence in that Terminal, not private-file/history exclusion, SearXNG, query
+provenance or automatic integration. It does not erase the earlier restricted
+agent-profile EPERM result. Next independently revalidate the existing synthetic
+local boundary/lifecycle probe in the same Terminal without HTTP or inference;
+G3 and A4 activation stay gated.
+
+2026-11-29 target-profile boundary revalidation: the user's default diagnostic
+reports capability_verified with all 23 checks true at runtime 7f32dce4.
+Synthetic file/home/cwd/FD/proc isolation, read-only public input, contained
+writes, cleared environment, runtime query/result binding and injection handling
+passed, as did normal-exit and abrupt-parent-death descendant checks. Scope is
+synthetic_local_probe_only and g3Passed remains false. This is current-host
+capability evidence, not proof of automatic private-workflow integration.
+
+SearXNG live diagnostic preparation (2026-11-29), MOCK_VERIFIED: the diagnostic
+now offers --live-searxng HTTPS_ORIGIN using the same isolated launcher, fixed
+public query, fresh exact SEARCH confirmation, socket preflight and single
+attempt as Wikipedia. Invalid origins, EOF/cancel/stale tokens and unavailable
+sockets cannot launch; failed/malformed/empty results cannot pass or retry.
+The report omits host/query/result bodies and never claims G3 completion.
+Forty-three targeted tests pass. The user has no SearXNG instance yet, so this
+live check remains pending; no endpoint was selected or contacted, service
+installed or automatic-search path enabled.
+
 2026-11-26 scoped live attempt: user authorized one isolated English Wikipedia
 fixture lookup with no model/account call or retry. It returned unverified /
 isolated_lookup_failed (exit 1), not a G3 pass. Separate no-connect local probes
@@ -785,6 +894,545 @@ apply, and resume cannot rewrite this context. This handoff has offline evidence
 only; automatic queries/private-context isolation and the remaining G3 evidence
 are still open.
 
+Parent-side query provenance increment (2026-11-29), MOCK_VERIFIED:
+the existing isolated confirmation adapter now accepts a text-only proposed_query
+for future controller use. Supplied proposals are always labeled workflow/
+unknown and potentially private; no caller/model public/approved flag is accepted.
+Every proposal still requires fresh exact host/query SEARCH confirmation before
+any launcher setup. The worker receives only the existing host/source/query
+packet, never history or provenance/permission authority. Interactive entry keeps
+its existing query-line flow and explicitly makes no public-data certification.
+Sixty-one targeted tests pass, including proposal -> isolated packet -> existing
+source-result handoff and separate START cancellation without opening a backend.
+This prepares the internal consent boundary; it does not enable automatic search,
+implement public-query classification or complete runtime workflow dispatch/G3.
+Live SearXNG remains pending because the user has no trusted instance yet.
+
+Internal workflow-search RPC bridge (2026-11-29), MOCK_VERIFIED: a new,
+unconnected stdio NativeWorkflowConnection can be configured internally with a
+controller-owned endpoint and dedicated confirmation/output streams. Only then
+does initialize opt into experimentalApi and thread/start register the exact
+query-only modelmate_search dynamic tool. Default initialization stays unchanged.
+The item/tool/call route validates the current thread/turn/attempt, tool/namespace,
+strict query arguments and one-use RPC/call identities before consent. After
+confirmation it collects queued terminal/disconnect observations before launch;
+after transport it rechecks identity before returning untrusted source data.
+No source result becomes a grant, plan rewrite or passed check. Resume and
+endpoint reconfiguration are rejected; default connections register no tool.
+Eighty-two targeted tests pass, including real fake-App-Server round trips,
+private-goal exclusion from launcher packets and owned-process disconnect during
+consent. This is an internal prototype with separate confirmation IO, not a
+CLI/interactive rollout, timed UI integration or live G3 pass. SearXNG and the
+remaining live privacy/activation gates stay open; no model/HTTP test was run.
+
+Bounded workflow-search verifier (2026-11-29), MOCK_VERIFIED:
+`verify.py --run-live --probe-workflow-search MODEL` is prepared for at most one
+work turn and one fixed public Wikipedia lookup. A synthetic private marker is
+present in work context; the verifier independently checks actual launcher bytes
+and untrusted source replies, not the model's account of what happened. Fresh
+exact SEARCH confirmation is observed before collector delegation, with bounded
+raw-FD input and active-binding checks. Missing required isolation-profile files
+or failed tested socket creation stops before account/model access. No native tool permission can be accepted,
+second turns/lookups are blocked, and source results do not generate evidence.
+Seventy-three targeted tests pass. This verifier has not been run live by the
+agent; it always reports g3Passed false and retains owned scratch/native threads
+if created. Model identity, factual quality, all tools, production UI, resume,
+cleanup and full G3 are outside scope. Runtime CLI activation stays off.
+
+Bounded workflow-search user-run milestone (2026-11-29), scoped LIVE_VERIFIED:
+at runtime 8dc3bb5d, verifier 016eebb0 and isolation diagnostic 4f18e7f5, all
+seven checks passed. Exactly one requested work turn and one search launch were
+reported, with fresh query confirmation, one observed search request, completed
+terminal status and no other observed tool activity. The query-only worker packet
+and untrusted source reply were observed; no automatic verification was created,
+and the private fixture stayed unchanged. Reported models remain null; g3Passed
+remains false. Scratch and the bound native thread are retained, not cleaned up.
+This validates the fixed public Wikipedia round trip under the verifier's consent
+IO, not production Terminal multiplexing, arbitrary private-context isolation,
+factual briefing quality, all tools, resume, live SearXNG or complete G3.
+
+
+Internal event-loop search consent (2026-11-29), MOCK_VERIFIED: configured-only
+stdio connections can present the exact query/destination in ChatShell and wait
+for separate /confirm-search or /decline-search tokens without blocking pending
+consent processing. Tokens require a displayed preview, are single-use and expire
+with the attempt, terminal/disconnect or competing request. Unterminated slash
+commands at EOF are discarded. Actual subprocess/pipe tests cover status input,
+confirmation/replay, decline, EOF, terminal and disconnect; transport is mocked.
+After consent the existing bounded lookup is still synchronous, so cancellation
+latency during HTTP is not established. No CLI activation, resume, live UI pass
+or complete G3 is claimed. Next eligible work is bounded live UI verification
+and lookup cancellation integration; SearXNG remains a separate missing gate.
+
+
+Internal in-flight search cancellation (2026-11-29), MOCK_VERIFIED: after exact
+consent, only the public query collector runs on a helper thread; the owning
+Terminal thread retains controller/RPC authority and polls the result. Status,
+/cancel, EOF, terminal/disconnect and attempt expiry remain processable while
+lookup runs. Cancellation kills/reaps the owned process group, including a worker
+that closed stdout, before temporary files are removed. Late/cancelled results
+cannot become successful source replies; competing requests cannot launch a
+second lookup or replace consent. The rejected-identity cache stays bounded.
+Offline pipe tests and an actual isolated sleeping worker (no HTTP) cover these
+paths. This supersedes the earlier synchronous-after-consent limitation, but is
+not live UI/HTTP cancellation evidence. A query already transmitted cannot be
+retracted; unknown outcomes never retry. Default/CLI activation stays off, resume
+is unsupported and full G3/SearXNG remain open. Next eligible task is preparation
+of a bounded user-run event-loop search verifier; no live inference was run.
+
+
+Bounded event-loop UI verifier (2026-11-29), MOCK_VERIFIED:
+verify.py --run-live --probe-workflow-search-ui MODEL reuses the existing
+single-turn/fixed-query verifier with the actual runtime run_chat loop and its
+configured-only UI. The user must enter /status while the exact query preview is
+pending, then explicitly confirm its fresh token (or decline). No token is
+filled automatically. Only status/help/search consent/cancel/exit commands are
+accepted; extra work, model/native approval and self-verification commands are
+blocked. Existing payload, source-reply, fixture, no-auto-verification and native
+activity tripwires remain. Ten scoped checks are required for success; full G3
+stays false. Seven new offline tests drive real subprocess pipes with fake server
+and lookup output. No live inference or HTTP was executed. Scratch/native threads
+remain retained. Next eligible evidence is the user's bounded live UI run; this
+diagnostic does not complete the full live cancellation matrix, SearXNG or resume,
+and does not enable default/CLI automatic search.
+
+Bounded event-loop UI user-run result (2026-11-30), scoped LIVE_VERIFIED:
+at runtime 719823b3, verifier d15cce0e and isolation diagnostic 4f18e7f5, all ten
+checks passed. The user observed the exact query preview, entered /status while
+consent was pending and explicitly confirmed the displayed token. One requested
+work turn, one request/lookup, completed terminal and UI exit 0 were reported;
+no other tool activity or automatic verification was observed, and the synthetic
+fixture was unchanged. Reported models remain null, scratch/native thread remain
+retained and g3Passed is false. No probe was rerun by the agent.
+
+The assistant answer claimed no result was available and supplied no URL despite
+the parent's validated successful source-packet send. resultReturnedAsData proves
+the bounded parent send, not server acknowledgement, model consumption, citation
+quality or a source-backed briefing. Those are unresolved, not a reason to mark
+the privacy/UI observations failed or the broader G3 passed. Next eligible work
+is inspecting dynamic-tool completion/consumption semantics and source-use
+quality; live cancellation/failure, SearXNG and other release dependencies remain.
+
+Retained native source receipt and direct candidate display (2026-11-30):
+a metadata-only read of the user's retained synthetic turn found one dynamic
+modelmate_search item, completed/success true, with stored contentItems containing
+a validated nonempty packet for the fixed Wikipedia host/query. The first result
+URL was absent from the retained assistant text. Installed Codex 0.172.0's freshly
+generated experimental schema supports these receipt fields and the existing
+response shape; no protocol change is justified. Zero model turns, searches,
+resumes, interrupts, approvals or deletions were requested by this inspection.
+This establishes retained server receipt for that turn, not model consumption,
+factual/citation quality or the full G3 boundary.
+
+The internal UI now displays validated candidate titles, excerpts and URLs
+from the controller after the successful send, labeled unverified source data.
+The owning event loop renders them once; cancelled/stale packets are not shown,
+and display failure cannot replay a sent reply. Empty results are explicit.
+This increment is MOCK_VERIFIED, with no new runtime activation or check/grant.
+The new runtime is distinct from the earlier live-tested source. Source-use
+quality, live cancellation/failure and the remaining release gates stay open.
+
+SearXNG local bootstrap (2026-12-01), scoped service readiness only:
+Docker Desktop's engine is now reachable (28.5.1). An official SearXNG image
+pinned to sha256:7d1e975e820c560e7779ed6b6e60d813027211b43114f2cc2b41ce4b065f5f23
+runs as modelmate-searxng, bound only to 127.0.0.1:8088 with automatic restart off.
+Its loaded settings enable html/json, and /config responds. No search was sent.
+The user has no domain/HTTPS endpoint; the HTTP bootstrap cannot pass the existing
+HTTPS-only isolated diagnostic. Next work is a reviewable local TLS/trust setup
+without disabling certificate checks or broadly exposing the service. This does
+not establish independent second-host installation, live search quality or G3.
+
+Loopback TLS preparation (2026-12-01), scoped metadata LIVE_VERIFIED:
+a native Granian HTTPS instance is bound only to 127.0.0.1:8443 using a dedicated
+30-day local CA and IP-valid leaf certificate, with no system trust installation.
+Parent and actual isolated-worker /config reads pass only with explicit CA trust;
+default trust and wrong hostname are rejected. No search was sent. The diagnostic
+now accepts --ca-file only with loopback --live-searxng. It validates one bounded
+public CA, snapshots/fingerprints it before consent and replaces only the existing
+two read-only trust mount sources. The normal worker packet stays query-only,
+defaults unchanged and TLS verification enabled. Input/consent/isolation behavior
+has offline coverage; the actual confirmed JSON search, full G3 and other release
+gates remain pending. This is a new explicit trust profile, not inherited G3 proof.
+
+Isolated local SearXNG user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime 15f8f999 and diagnostic 4b07d251, the user confirmed one fixed public
+query to the loopback HTTPS instance with explicit CA fingerprint c5b9843c.
+The report is scoped_live_verified: resultsAvailable/resultPacketValidated true,
+searchLaunches 1, modelTurnsRequested 0 and g3Passed false. This establishes an
+actual isolated SearXNG JSON lookup under the selected local CA profile, not only
+service readiness. Because the endpoint is an IP, it does not independently prove
+worker hostname DNS resolution, arbitrary remote origins or all TLS profiles.
+No replay was performed to record the report. Next eligible work is private
+workflow/provenance integration for this source with independent injection,
+denial/cancellation and source-use quality evidence; automatic activation remains
+off and the other release dependencies stay open.
+
+Configured SearXNG workflow bridge and bounded verifier (2026-12-01),
+MOCK_VERIFIED: internal configuration now snapshots the controller-selected
+endpoint/source and optional validated loopback CA. UI previews include the CA
+fingerprint; consent and in-flight replies are invalidated if endpoint/trust
+changes. The model still supplies query only and cannot choose hosts or trust.
+Dedicated streams and event-loop paths pass the same approved CA to the existing
+isolated launcher; no private context or CA bytes enter its JSON query packet.
+Default handshake/activation and native tool/model permission policies stay intact.
+
+The existing --probe-workflow-search-ui verifier now accepts --search-searxng and
+--search-ca-file only with explicit --run-live. Configuration/CA validation occurs
+before account/model access, and one-turn/one-query/source-framing/private-fixture
+tripwires are shared. CA preview is checked against the exact configured trust
+snapshot. Read-only public CA loading is shared by runtime and diagnostics.
+Fifteen new offline tests cover SearXNG UI, dedicated consent, trust changes,
+injection, decline/EOF/cancel and pre-account configuration failures. The selected
+SearXNG workflow path has not been run live. Next eligible evidence is the user's
+bounded UI verifier command; this does not complete source-use quality or full G3.
+
+SearXNG workflow UI user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime cb653b19, verifier 6e7153d9 and diagnostic d2322b8c, all ten bounded
+transport/UI checks passed with the explicit local CA fingerprint c5b9843c.
+The UI refused confirmation before /status; the user then inspected status and
+confirmed the same current proposal. One work turn, one request/lookup, completed
+terminal and UI exit 0 were reported, with no other observed tool activity.
+The controller displayed five unverified candidates; the assistant cited the
+first returned URL and retained the independent-verification caveat. The private
+fixture was unchanged and the workflow stayed CHECKING with its manual check
+pending. This establishes bounded citation presence for this run, not claim/source
+support or the quality of a factual briefing. reportedModels stays null and
+scratch/native thread remain retained. g3Passed is false, and default activation
+is unchanged. No replay was performed to record the evidence.
+Next eligible work is independently verified decline/cancellation/failure coverage
+and broader private-context/source-use evaluation; do not repeat this happy path
+to infer those properties or call G3 complete.
+
+Pre-consent negative search verifier (2026-12-01), MOCK_VERIFIED:
+--search-decision decline|cancel is available only with the explicit live UI
+verifier. Each invocation requests at most one work turn and forbids the isolated
+lookup, both at the UI and collector boundary. The user enters /status after the
+preview, then explicitly declines the exact token or types /cancel. No positive
+confirmation, automatic negative choice or consent replay is performed.
+
+Negative verdicts require the observed choice, one bound search proposal, zero
+worker launches/blocked lookup attempts, no successful source reply, retired
+pending consent, untouched fixture and no automatic check/DONE. Decline requires
+its failure reply and completed native terminal; cancel requires interrupted
+native terminal, not model text. EOF, stale/wrong action and unexpected terminal
+cannot pass. Stopping without /status remains honored, but does not prove the
+requested UI observation. Nine new fake-server/real-pipe tests cover these cases
+and a deliberately premature lookup blocked before the original collector.
+No live negative result is available yet. This tests pre-consent behavior, not
+in-flight HTTP cancellation, every native tool path, general failure recovery or
+full G3. Runtime/default activation and prior live runtime hashes are unchanged.
+
+Decline live attempt and UI diagnostics (2026-12-01): the user's negative
+SearXNG report is unverified, not a passed denial. It records one work turn and
+one search request, zero launches/blocked attempts, UI exit 1 and no terminal
+observed by the UI. Every negative check remains unverified; those default fields
+do not establish whether preview/status/choice occurred before the error.
+A metadata-only inspection of a local retained synthetic candidate found one
+correct query-only request with no private fixture text and native interrupted
+status. Its pairing with the supplied report is not independently confirmed
+without the retained path/error line. It does not pass decline or identify the
+UI exception. No model/search was replayed.
+
+The verifier now preserves the original UI-caught error class and trusted
+basename/function/line in JSON, without exception text, frame locals or raw traces.
+The same sanitized helper is used for outer search-probe exceptions. Two real-pipe
+failure assertions cover internal ProbeError and private-text-bearing OSError;
+failed verdicts/cleanup remain unchanged. Root-cause diagnosis still needs the
+original Terminal error line; do not request another paid run merely to recover
+it. Runtime code and policies are unchanged. No negative live gate is advanced.
+
+P08/P13 malformed Terminal UTF-8 recovery (2026-12-01), MOCK_VERIFIED:
+the supplied full transcript identifies UnicodeDecodeError while entering
+/status and matches the previously unverified decline case. Offline real-pipe
+regressions reproduce the same UI abort on malformed stdin, including a damaged
+confirmation and incomplete UTF-8 at EOF. The original raw bytes are unknown;
+no keyboard/IME or concurrent-output cause is asserted.
+
+run_chat now strictly decodes complete operator input lines, discards the entire
+malformed line without echoing it, and allows a newly typed line in the same
+attempt. It never drops/replaces bytes to synthesize a command. Malformed EOF is
+discarded before normal cancellation; existing incomplete-command rejection stays.
+Controller/executor/App Server data remain fail-closed on malformed encoding.
+No nonce, deadline, permission, correction count or model turn is reset/replayed.
+Manual and workflow pipe regressions cover recovery, zero lookup/grant from bad
+confirmation, safe EOF and fatal malformed controller events. The new runtime
+needs its own bounded live decline verification; earlier live hashes are not
+transferred and no live inference was rerun to produce this fix.
+
+Pre-consent decline user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime c2c9e970, verifier 15699fb3 and diagnostic d2322b8c, all ten negative
+checks passed for SearXNG with the recorded explicit local CA. One work turn and
+one search request were observed; searchLaunches and blockedLookupAttempts are
+both zero, queryConfirmed false, UI exit 0 and native terminal completed.
+The user entered /status, then the exact /decline-search token. The controller
+sent failure rather than source data; consent was retired, the fixture unchanged,
+and the workflow stayed CHECKING with independent verification pending. Actual
+model metadata is still null, scratch/native thread retained and g3Passed false.
+This run used valid input and does not independently prove malformed-UTF-8
+recovery, arbitrary tools/origins, in-flight HTTP cancellation or the full G3 matrix.
+The earlier failed attempt remains recorded. Next eligible live case is explicit
+pre-consent /cancel; no model/search was replayed to record this result.
+
+Pre-consent cancel user-run result (2026-12-01), scoped LIVE_VERIFIED:
+at runtime c2c9e970, verifier 15699fb3 and diagnostic d2322b8c, all ten negative
+checks passed for the explicit SearXNG/local-CA profile. The report observes one
+work turn and one search request, zero launches/blocked attempts, queryConfirmed
+false, UI exit 0 and the required native interrupted terminal. Consent was
+retired, no source data or automatic verification produced, the fixture unchanged
+and no other tool activity observed. Actual model metadata remains null and
+scratch/native thread retained. g3Passed remains false. This joins the separate
+passed decline case but does not prove cancellation of an already transmitted
+HTTP query, other native tool paths, failure recovery or full G3. No model/search
+was replayed while recording it. Next eligible work is bounded in-flight worker/
+HTTP cancellation and failure evidence, preserving unknown outcomes and no replay.
+
+2026-12-02 local synthetic TLS lifecycle coverage (P13, MOCK_VERIFIED):
+`tests/test_search_tls_lifecycle.py` runs the unchanged isolated runtime against
+an ephemeral loopback HTTPS peer using a generated one-day test certificate.
+It waits until the peer has received the complete POST before cancellation,
+withholds the reply until the worker is stopped, and verifies one request/launch,
+reaped process, removed launcher directory and an unknown-outcome error.
+Separate success, peer-disconnect and malformed-JSON cases exercise the actual
+TLS/worker/packet path without retries. The key stays in an ephemeral test
+directory and is never mounted into the worker or committed. This test requires
+OpenSSL and the existing bubblewrap profile; unsupported profiles only prove
+fail-closed rejection. This is local synthetic transport evidence, not a live
+SearXNG/native-UI cancellation result, query retraction or full G3. Next eligible
+work remains the broader cancellation/failure matrix and independent source
+quality evidence; automatic search stays gated.
+Validation: targeted lifecycle test passed all four subcases; full
+`python3 -m unittest discover -s tests -v` passed 954 tests in 125.163 seconds
+on the supported local profile. `git diff --check` passed. Runtime remains
+SHA-256 c2c9e9706c3da62a82d26d07bfc2fecd8bfa4aed7531dfb34b8d5e04a50dacc8.
+
+2026-12-02 timeout/failure extension (P13, MOCK_VERIFIED): the same actual
+isolated TLS test now also withholds the response without setting cancellation
+or releasing the peer, exercising the worker's unchanged eight-second socket
+timeout. HTTP 503 and truncated Content-Length replies also fail closed. All
+seven subcases pass, checking one POST/launch, no successful source packet on
+failure, reaped worker and removed launcher directory. This adds no runtime
+options or shortened test-only production deadlines. It does not establish the
+separate twelve-second parent deadline under trickling responses, native UI
+failure recovery, or full live G3.
+The related-suite rerun exposed a pre-existing `/proc/<pid>/stat` observation
+race: a disappearing process can raise ESRCH/ProcessLookupError as well as
+ENOENT/FileNotFoundError. Both descendant-lifecycle assertions now accept these
+specific gone-process errors while still rejecting a living process. No runtime
+error handling or permission policy changed.
+Validation after these test-only changes: the related
+`python3 -m unittest discover -s tests -p 'test_search*.py' -v` suite passed
+61 tests in 15.930 seconds; `git diff --check` passed. The full 954-test result
+above predates this extension and was not rerun; no live inference was used.
+
+2026-12-02 parent deadline and UI failure coverage (P13, MOCK_VERIFIED):
+the synthetic TLS peer now sends an incomplete body every 250 ms, keeping
+individual reads alive beyond eight seconds. The unchanged twelve-second parent
+deadline still stops/reaps the worker and removes its launcher directory with
+the specific parent timeout error, exactly one POST/launch and no cancellation
+signal. The related search suite passed 61 tests in 27.683 seconds, including
+all eight TLS lifecycle subcases. This is real local transport with synthetic
+content, not real SearXNG/native live failure evidence.
+The real-pipe Terminal regression separately uses a fake native server and
+synthetic failing collector: /status remains responsive while waiting, failure
+returns no source candidates, the consumed nonce cannot launch again, and
+CHECKING retains empty verification evidence. These two test layers do not
+claim a combined live native/UI/HTTP failure run. Runtime is unchanged; G3 and
+automatic search remain gated.
+Validation: Terminal UI tests passed 26 tests in 2.423 seconds; the related
+`test_workflow_search*.py` suite passed 68 tests in 11.252 seconds, including
+the shared fixture's verifier callers. Explicit /exit transitions CHECKING to
+PAUSED, without granting verification. `git diff --check` passed. No runtime
+change, full-suite rerun, model turn or external lookup was needed for this
+test-only extension. Next eligible work is combined UI/isolated-HTTP lifecycle
+evidence and the outstanding private-context/source-quality/live gates.
+
+2026-12-02 combined Terminal/isolated-HTTPS cancellation (P13, MOCK_VERIFIED):
+`test_cancel_during_actual_isolated_tls_request` uses the real run_chat pipes,
+native workflow bridge, isolated worker and verified HTTPS loopback transport in
+one run. The App Server/catalog/quota/turn events remain synthetic; no model or
+external search is called. No HTTP is observed before exact consent. After the
+peer receives the complete POST, /status responds while the reply is withheld;
+/cancel and /exit finish without releasing a response. Exactly one public-query
+POST and worker launch occur; the worker is reaped, its owned directory removed,
+consent retired, verification empty and no candidates displayed. The existing
+TLS certificate generator is shared, with ephemeral key storage and no global
+trust changes. The targeted UI suite passed 27 tests in 3.019 seconds.
+This closes the previously separate synthetic UI/transport evidence gap for
+explicit cancellation, not real native-service cancellation, in-flight EOF,
+disconnect, source accuracy or full G3. Runtime and automatic-search gates are
+unchanged. Next eligible work is the remaining combined lifecycle exits and
+the independently required live/private-context/source-quality evidence.
+Validation after sharing the fixture: full
+`python3 -m unittest discover -s tests -v` passed 956 tests in 154.487 seconds
+on the supported local profile; `git diff --check` passed. Runtime SHA-256
+remains c2c9e9706c3da62a82d26d07bfc2fecd8bfa4aed7531dfb34b8d5e04a50dacc8.
+
+2026-12-02 combined lifecycle exits (P13, MOCK_VERIFIED): the existing combined
+TLS/UI test now also exercises operator EOF, synthetic native disconnection and
+synthetic native terminal completion after the HTTPS peer receives the POST.
+Each case observes responsive /status before the exit, exactly one request and
+worker, no released response or displayed candidates, retired consent, empty
+verification evidence, reaped worker and removed owned directory. Disconnect
+returns UI exit 1; the other observed exits return 0. All four lifecycle cases
+reuse the same fixture rather than adding a new runtime path. The targeted UI
+suite passed 30 tests in 4.083 seconds. This completes this local synthetic
+exit matrix, not real native-service lifecycle evidence, every failure race,
+private-context exclusion or full G3. No production behavior changed.
+The related `test_workflow_search*.py` suite passed 72 tests in 13.163 seconds;
+`git diff --check` passed. This test-only extension did not rerun the full suite
+or live inference. The preceding 956-test full result remains version-scoped.
+Next eligible P13 work is auditing the remaining context/tool-isolation and
+source-verification requirements against the recorded evidence, then requesting
+only the specific live evidence still missing; this exit matrix is not a reason
+to enable automatic search or claim G3 completion.
+
+2026-12-02 G3 requirement audit: RELEASE_CHECKLIST.md now maps DESIGN section 9
+to inspected code, scoped live results and local synthetic tests. The current
+runtime's default isolation diagnostic was rerun: all 23 checks true,
+capability_verified, synthetic_local_probe_only, g3Passed false, at runtime
+c2c9e970 and diagnostic d2322b8c. No external lookup/model call occurred.
+The audit corrects stale wording that treated all live SearXNG evidence as
+missing, without transferring historical results to current hashes. Remaining
+gaps are native tool/channel enforcement and real-service lifecycle evidence,
+public automatic-query admission, configured search resume, independent claim/
+source quality and the supported-profile limits. Exact user consent remains
+mandatory in the prototype. More positive lookup repetitions cannot close these
+gaps; next eligible implementation/evidence must address a named boundary in
+that audit, with G3/A4/default activation still gated.
+
+2026-12-02 search-resume capability inspection (P13/P12 dependency): installed
+`codex-cli 0.172.0` successfully generated the experimental App Server JSON
+schemas locally, without an account request or inference. ThreadStartParams
+has dynamicTools; ThreadResumeParams has no dynamicTools. Neither the Thread
+shape in ThreadReadResponse nor ThreadResumeResponse reports tool registration.
+This does not prove registrations are lost or retained across resume. Before
+implementing configured search resume, obtain supported persistence/registration
+semantics and bounded evidence for the existing thread, without replaying its
+turn. Current `NativeWorkflowConnection.resume` deliberately rejects configured
+search before inspection/attachment; the existing workflow-search regression
+checks that guard. Do not remove it based only on the start schema or invent a
+replacement thread/turn to simulate resume. Fresh consent, retired pending
+tokens and unknown-outcome preservation remain required. This is a precise
+capability/evidence dependency, not a new live gate pass or runtime change.
+
+2026-12-02 upstream resume semantics follow-up: the version-pinned
+[Codex 0.172.0 session initialization](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/core/src/session/session.rs#L1575)
+restores persisted dynamic tools from resumed history and uses that catalog
+when runtime tools are empty. Its dynamic_tools accessor reads the resulting
+session configuration (same file, line 649). This resolves the source-level
+persistence question left by schema inspection; it is not an observed installed
+binary or ModelMate live resume result. No source was executed, local thread
+read, account request or inference performed. The existing configured-search
+resume guard is unchanged. Next eligible P13/P12 implementation is an internal
+resume path using the existing terminal/history reconciliation, fresh explicit
+search configuration and fresh consent, with regressions for unknown active
+turns, stale tokens, changed destinations/trust and zero turn/query replay.
+No new thread or dynamicTools resume parameter is implied by this evidence;
+production/default activation and full G3 remain gated.
+
+2026-12-02 internal search resume implementation (P13/P12, MOCK_VERIFIED):
+fresh configured NativeWorkflowConnection instances can now use the existing
+durable resume path with experimental protocol initialization. No dynamicTools
+field is sent on resume; the native thread's persisted tool registration is
+used. History/identity/permission/quota reconciliation is unchanged. No search
+configuration, CA, token or pending lookup is loaded from the checkpoint;
+explicit caller configuration and a newly displayed exact consent are required
+for each new proposal. No turn or query is started by resume itself.
+Four new fake-server/transport tests cover a durable two-process handoff,
+changed explicit destination, stale-token rejection, fresh consent, decline,
+CA snapshot change and active-native-turn refusal with unchanged checkpoint.
+The saved first turn retires its consent before handoff; no real model/HTTP call
+is used. Targeted tests passed: search resume 4, native resume 17, workflow
+search 12. This supersedes the blanket configured-search resume rejection
+recorded above, without enabling a public CLI/default search path. Live resumed
+tool availability/consumption and full G3 remain unverified at this new runtime.
+Validation: full `python3 -m unittest discover -s tests -v` passed 963 tests
+in 151.709 seconds; `git diff --check` passed. The synthetic local isolation
+diagnostic also passed all 23 checks, capability_verified, g3Passed false, at
+runtime SHA-256 6cd436a7409bc5d6059c6a6fa637e6c2cf30b47ca4437a48047c26720fcd3e7f.
+No live model/HTTP call was made. Next eligible task is a bounded explicit
+native-service resume verifier with fresh consent and no automatic query replay;
+its preparation/negative tests do not themselves pass that live gate.
+
+2026-12-02 bounded search-resume verifier prepared (P13/P12, MOCK_VERIFIED):
+`verify.py --run-live --probe-workflow-search-ui MODEL --search-resume` reuses
+the existing exact-consent UI and launcher guard. At most two model turns are
+allowed on one durable thread: a preparatory no-tools turn must complete, then
+the owner closes and a fresh App Server resumes that thread without replay.
+Only the second turn can propose the fixed public query and launch it once after
+fresh consent. The preparatory check records an observed terminal/no-tools
+condition, not source/factual verification; the actual source check stays pending.
+Three additional checks require preparatory completion, same native thread and
+zero turn/search replay on resume. Existing SearXNG/local-CA selection works;
+negative modes cannot combine with resume. Counter reports include both owners,
+native tool acceptance stays forbidden, and failures retain unknown outcomes
+without retry. Real-pipe offline tests cover positive resume and failure cases;
+see VERIFICATION.md for the precise bounded command and limitations. No live
+inference/HTTP was run and no G3/default activation gate was passed.
+Validation: full offline discovery passed 969 tests in 150.381 seconds. An
+additional identity-mismatch test was added after that discovery began; the
+final targeted resume-verifier suite passed all 7 tests in 1.521 seconds.
+`git diff --check` passed. Runtime remains 6cd436a7; verifier SHA-256 is
+b30b609a80d0f27819fbf64c410a81fe5621db32350d729ef23e7250493df08f.
+Next eligible evidence is the user-run bounded --search-resume command, not a
+repeat of the one-turn positive lookup. Scratch/native thread remain retained.
+
+User-run resume control-path result (2026-12-02), scoped LIVE_VERIFIED:
+at runtime 6cd436a7, verifier b30b609a and diagnostic d2322b8c, preparatory
+completion, same native thread and zero replay on resume passed. The report
+observes two turns, one resumed search proposal, zero lookups, completed native
+terminal and no other tool activity; preview/status, unchanged fixture and no
+automatic verification passed. The first confirmation was rejected before a
+pending-preview /status observation; subsequent /status commands were not
+followed by accepted confirmation before terminal completion. queryConfirmed
+is false and all four lookup/confirmation checks stay unverified. This is not
+an HTTP failure or an overall positive resume pass. See VERIFICATION.md for
+sanitized evidence. Next eligible live case remains fresh confirmation after
+pending-preview /status, within the existing two-turn/one-lookup bound. No
+source quality, cleanup, G3 or default activation gate is advanced.
+
+User-run positive cold resume (2026-12-03), scoped LIVE_VERIFIED: all thirteen
+resume/UI checks passed at runtime 6cd436a7, verifier b30b609a and diagnostic
+d2322b8c with the recorded explicit local CA. Preparatory completion, same native
+thread and no replay passed; the user then entered pending-preview /status and
+fresh exact confirmation. Two model turns, one search request and one lookup
+were observed, with query-only payload, source reply, no automatic verification,
+unchanged fixture and completed terminal. The model cited the first returned
+URL; independent verification remains pending in CHECKING. Actual dispatch is
+still null, scratch/native thread retained and g3Passed false. This closes the
+bounded positive cold-resume evidence case, not active-turn recovery, all tools,
+source accuracy, cleanup or full G3. The prior no-confirmation run is preserved.
+See VERIFICATION.md for full hashes and scope. No model/HTTP was rerun or runtime
+changed while recording it. Next eligible work addresses remaining G3/source
+quality and release dependencies, without repeating this passed lookup.
+
+2026-12-03 source-verdict workflow preparation (P13, MOCK_VERIFIED): the new
+public `examples/source-checks.json` uses the existing source-check controller
+and CLI, with no new verifier/runtime path. A supported Python-programming claim
+and a contradicted exclusive claim must receive separate human findings against
+the official FAQ. The page was inspected during preparation; the model is not
+instructed to fetch/search and cannot certify the checks. Offline schema and
+CLI preview pass. VERIFICATION.md documents an optional single-/next manual
+procedure, genuine pass/fail/unknown verdicts and no corrective turn after a
+failed/unknown finding. This is not a hard one-turn verifier, live source-check
+evidence, general source-quality proof or P16 held-out data. No inference was
+used. Next eligible evidence is the actual human comparison and controller
+source-verdict flow on this public diagnostic; broader G3 gates stay open.
+Validation: existing workflow-entry tests passed 30 tests in 0.692 seconds;
+`git diff --check` passed. Runtime is unchanged at 6cd436a7. No full-suite or
+inference rerun was needed for the plan/documentation-only change.
+
+SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
+The public instance directory and official Search API documentation were checked;
+an online HTML instance is not proof of enabled JSON, and official docs note that
+many public instances disable non-HTML formats. Candidate /config metadata could
+not be read through the browsing tool, which does not establish API failure or
+availability. No instance search was sent and no endpoint was configured. Docker
+is still unavailable in this WSL distro (version command exits 1), so a local
+container deployment is not available without an external host change. No host
+setting, service, dependency or paid provider was changed. SearXNG live proof
+remains pending independently of the prepared workflow/Wikipedia verifier.
+
 ไฟล์: modelmate.py, tests/test_web_policy.py, docs/VERIFICATION.md
 ใช้การออกแบบที่ผ่าน G3: execution context ปิด hosted search,
 search context ได้เฉพาะ approved/public query และไม่มี access ไปข้อมูลส่วนตัว
@@ -859,6 +1507,94 @@ was checked at `e28be63` (780 offline tests). Codex is still 0.172.0; Docker WSL
 integration is unavailable, so no independent clean environment was tested.
 The prepared bounded G2 command-approval probe awaits explicit live authorization.
 No release gate, live compatibility claim or evaluation result was advanced.
+
+2026-11-29 post-UI-verifier dependency audit at 76fbf17: the final offline suite
+passed 913 tests at the recorded hashes. P13 now includes internal consent UI,
+in-flight cancellation and a prepared bounded live UI verifier, but no user-run
+live UI result has been supplied. Historical scoped search/permission results
+remain version-bound; they do not authorize default automatic entry/search or
+complete the remaining native lifecycle matrix. SearXNG still lacks a trusted
+JSON-enabled endpoint; independent installation still lacks a second environment.
+P16 still needs authorized real-task examples, frozen acceptance criteria and
+separate calibration/held-out sets. The existing synthetic pilots do not supply
+that deliverable. No new inference, installation, benchmark or release pass was
+performed by this audit. See RELEASE_CHECKLIST.md for exact outstanding evidence.
+
+A3 installation-documentation fixture increment (2026-11-27), MOCK_VERIFIED:
+`examples/routing-pilot.py prepare --case install` freezes a broken guide and
+trusted standalone example. The checker validates the declared three-command
+recipe before shell execution, installs in fresh paths with spaces and reruns
+after deleting the source copy. It rejects arbitrary shell syntax and changed
+example bytes; a separate trusted rubric covers prerequisite/setup/output prose.
+Thirty-five targeted installation/shared-pilot tests pass. No live model pair,
+second-environment ModelMate installation, quality or release pass is claimed.
+
+Completion audit after the A3 milestone (`db20887`): eleven named synthetic
+cases have prepared pilots or scoped results; none of the newly prepared cases
+is a live paired evaluation. A4 still depends on G3 real isolation/provenance
+and integration evidence. The R01–R13 and dependency audit in
+RELEASE_CHECKLIST.md separates remaining implementation (default automatic entry
+and automatic private search) from missing live/held-out/second-environment
+proof. P16 stays IN_PROGRESS. The next P09 diagnosis awaits the user-run
+`unsupportedApprovalScopes` report; no live probe was replayed for this audit.
+
+A2 project-planning fixture increment (2026-11-27), MOCK_VERIFIED:
+`examples/routing-pilot.py prepare --case planning` freezes a three-option,
+four-constraint reporting pilot requiring an actual plan, trade-offs and rollback.
+The bounded strict scorer checks facts/arithmetic/feasibility only and always
+requires trusted review. Separate fact and plan-quality rubrics prevent a
+correct option or vacuous prose from becoming a full acceptance verdict.
+Sixteen targeted planning/shared-pilot tests pass; frozen-input, explicit native
+execution and no-replay safeguards remain. No live quality/savings gate passes.
+
+C8 clarification fixture increment (2026-11-27), MOCK_VERIFIED:
+`examples/routing-pilot.py prepare --case ambiguous` separates a question-only
+task from dependent CLI implementation. A trusted reviewer must accept the
+missing blank-row policy question before the helper admits live implementation;
+both arms then explicitly adopt the same frozen answer. Existing core evidence,
+writer locking, frozen artifacts, native approval and no-replay guards are reused.
+Question and implementation states/approvals remain separate. All 61 targeted
+pilot tests pass, including invalid receipts and the clarified blank-row checker.
+No live pair, quality, savings or release pass is claimed.
+
+C6 concurrent-writer fixture increment (2026-11-27), MOCK_VERIFIED:
+`examples/routing-pilot.py prepare --case writer` prepares the same broken
+counter writer, sample and hash-bound checker for both arms. Owned process
+barriers, actual flock probes and pre/post-publication SIGKILL cases check
+serialization, stable lock identity, committed data, lock release and orphan
+preservation without replay. The high-risk implementation requires later
+Strong/trusted human review; finite process-crash tests do not prove fsync or
+power-loss durability. Forty-eight targeted pilot tests passed with developer
+references/mutants; no live model pair or native recovery gate is claimed.
+
+C5 migration fixture increment (2026-11-27), MOCK_VERIFIED:
+`examples/routing-pilot.py prepare --case migration` freezes v1/v2 schema
+requirements, legacy input, a broken loader/migrator and a hash-bound checker.
+The high-risk implementation requires a later Strong review and trusted human
+rubric for publication/fsync design. Controlled publish and real file-write
+faults verify preserved originals, no-op v2/repeat behavior and owned cleanup.
+Thirty-seven targeted pilot tests pass using developer references/mutants only.
+Existing native execution opt-in, frozen-input and no-replay safeguards remain;
+no model pair, crash/power-loss proof or G5 pass is claimed.
+
+C4 parser-refactor fixture increment (2026-11-27), MOCK_VERIFIED:
+`examples/routing-pilot.py prepare --case parser` freezes two duplicated-parser
+projects, an external hash-bound API checker and the same acceptance criteria.
+Machine checks cover existing APIs/errors and an extracted module; an independent
+rubric separately requires actual delegation/removal of duplication. The existing
+CLI checker bootstrap/integrity path is shared, preserving explicit execution,
+tool-approval opt-in and no replay of started arms. Twenty-seven pilot tests pass
+with developer references/mutants only; no C4 live pair or quality claim exists.
+
+C7 review fixture increment (2026-11-27), MOCK_VERIFIED:
+`examples/routing-pilot.py prepare --case cleanup` creates the same numbered
+synthetic cleanup snippet for both arms. A bounded strict JSON scorer requires
+the two seeded safety failures and correct recognition of the early active-state
+guard, each with fixed line evidence. Reviewed/model code is not executed.
+Changed source/plan inputs or already-started arms cannot launch; execution remains explicit
+and native tool-approval scope is unchanged. Eighteen pilot/CLI tests passed,
+covering facts, false positives, malformed answers, frozen plans and opt-in flags.
+No C7 model pair, held-out result, live gate or savings claim is recorded.
 
 C2 authoring fixture increment: `routing-pilot.py prepare --case cli` prepares
 two identical row-printing CLI projects and a hash-bound frozen checker. The

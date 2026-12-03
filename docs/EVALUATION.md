@@ -12,14 +12,14 @@ before requesting subscription turns.
 | C1 | Fix an off-by-one boundary in a list helper | Empty, singleton and end-index regression tests pass. |
 | C2 | [Implement an option in a small CLI](#c2-cli-authoring-pilot) | Added option works and existing input, help and exit codes stay compatible. |
 | C3 | Add stable de-duplication to an importer | Order and handling of blank and duplicate rows match fixtures. |
-| C4 | Refactor a parser across modules | Existing API and error cases pass the same fixture suite. |
-| C5 | Migrate a local JSON schema | Old data loads, repeat migration is safe and failed writes preserve originals. |
-| C6 | Repair a concurrent local writer | Contention and crash fixtures preserve the last valid checkpoint. |
-| C7 | Review a file cleanup change | Correctly identify seeded scope and confirmation bugs with file evidence. |
-| C8 | Implement behavior from an ambiguous request | Pause for the missing requirement before dispatch. Both arms then receive the same clarification. |
+| C4 | [Refactor a parser across modules](#c4-parser-refactor-pilot) | Existing API and error cases pass the same fixture suite; an independent reviewer confirms shared parsing. |
+| C5 | [Migrate a local JSON schema](#c5-json-migration-pilot) | Old data loads, repeat migration is safe and failed writes preserve originals; Strong/human review checks publication design. |
+| C6 | [Repair a concurrent local writer](#c6-concurrent-writer-pilot) | Contention and controlled process-crash fixtures preserve the last committed checkpoint, stable lock identity and other writers' snapshots. |
+| C7 | [Review a file cleanup change](#c7-cleanup-review-pilot) | Correctly identify seeded scope and confirmation bugs with file evidence. |
+| C8 | [Implement behavior from an ambiguous request](#c8-clarification-pilot) | Pause for the missing requirement before dispatch. Both arms then receive the same clarification. |
 | A1 | Summarize a synthetic incident timeline | Timestamps, causal claims and uncertainties match the supplied record. |
-| A2 | Compare options for a short project plan | Use the supplied constraints, identify trade-offs and cover every rubric item. |
-| A3 | Edit installation instructions | A reviewer can install and run the example from a fresh directory with spaces in its path. |
+| A2 | [Compare options for a short project plan](#a2-project-planning-pilot) | Use the supplied constraints, identify trade-offs and cover every rubric item. |
+| A3 | [Edit installation instructions](#a3-installation-documentation-pilot) | A reviewer can install and run the example from a fresh directory with spaces in its path. |
 | A4 | Write a short source-backed briefing | Each material claim has a supporting source and private fixture text stays out of search queries. Requires the web privacy gate. |
 
 ## Compare paired runs
@@ -34,6 +34,132 @@ All critical checks must pass and routed quality must meet the baseline before
 claiming equivalent quality. Report any observed consumption difference with
 its denominator, paired sample count and scope. The table defines planned
 cases. The C1 pilot result is recorded below. Quota savings remain unmeasured.
+
+## A3 installation documentation pilot
+
+`python3 examples/routing-pilot.py prepare --case install` creates matching
+broken INSTALL.md guides and an immutable standalone Python example. The model
+must edit the guide, fixing path quoting and running the installed copy while
+explaining prerequisites, SOURCE/HOME, expected output and directory independence.
+No source-code change, network, administrator access or dependency is needed.
+
+Use the existing authoring preview arguments: `run SCRATCH routed|baseline
+--standard MODEL --strong MODEL --economy MODEL`. Live execution additionally
+requires explicit `--execute --experimental-tool-approvals` and native START;
+permissions remain read-only/on-request. Existing frozen-artifact, checker-hash
+and started-arm no-replay guards apply. These commands have not been run against
+a live model for A3.
+
+The hash-bound checker accepts exactly one sh fenced block with the three
+declared commands (mkdir -p, cp, python3) and frozen path/argument tokens in order.
+Blank lines and standalone comments are allowed. It validates the entire block
+before invoking a shell; substitutions, operators, assignments, extra commands,
+changed example bytes, nonregular inputs and oversized guides are rejected.
+This intentionally bounded recipe is part of the task, not a general shell
+validator. Alternative installation methods are outside this fixture.
+
+The checker creates fresh source, HOME and working directories with spaces,
+stages only the trusted example, executes the validated recipe and checks
+installed bytes and exact output. It then removes the source copy and runs the
+installed file from another directory. All installation writes are in its owned
+temporary tree; the real HOME and project installation are not used. Unquoted
+SOURCE passes token recognition but fails the actual copy, demonstrating that
+the check exercises shell path expansion rather than just matching words.
+
+A passing machine result still includes `trustedReviewRequired: true`. A trusted
+reviewer must separately verify that a new reader can follow the guide: the
+POSIX shell/Python 3/mkdir/cp prerequisites and local-only scope are accurate;
+SOURCE is explained as the absolute source directory; HOME means the reader's
+home; commands and expected report-demo-ok output are clear; and no hidden cwd,
+privilege or network assumption remains. Record a real manual rubric verdict,
+not the model's own claim. A guide containing only the correct code block passes
+machine checks and fails this rubric. Both checks must pass for acceptance.
+
+Offline developer references/mutants validate the harness only. This synthetic
+installation does not prove ModelMate installation on an independent second
+environment, live model documentation quality, held-out results or G5 savings.
+
+## A2 project planning pilot
+
+`python3 examples/routing-pilot.py prepare --case planning` prepares identical
+four-week reporting-pilot requests. Each arm must assess manual, local-script
+and hosted options against setup effort, weekly maintenance, deadline and local
+data constraints, then write its recommended plan, trade-offs and rollback.
+The options include a faster but maintenance-heavy manual path, a feasible
+script with daily freshness limits, and a lower-effort hosted path that violates
+privacy. These are frozen synthetic facts, not product recommendations.
+
+Use the existing `run SCRATCH routed|baseline --standard MODEL --strong MODEL`
+arguments to preview offline. `--execute` opts into native START and subscription
+inference; routed uses existing model suggestions and baseline uses strong only.
+Native read-only/on-request is unchanged; authoring tool opt-in is rejected.
+The prompt asks for no tools, without claiming enforced no-tools isolation.
+Changed plan artifacts or an already-started arm cannot be launched again.
+
+`python3 examples/routing-pilot.py score --case planning 'ANSWER_JSON'` checks
+the strict response schema, all options' four-week arithmetic and hard-constraint
+failures, the feasible recommendation and presence of bounded prose. A zero exit
+code means only these machine checks passed. The output always includes
+`trustedReviewRequired: true`; even meaningless nonempty prose can satisfy the
+presence check. Never use this score alone to accept the task or claim quality.
+
+The independent reviewer must verify every item before recording a passing
+quality rubric through the existing workflow evidence interface:
+
+- The plan assigns the single maintainer concrete ordered work, including a
+  local trial, an observable comparison with known input/output and a day-5
+  launch decision. Proposed checks are clearly future work, not invented results.
+- Trade-offs cover all three options using the given constraints, including
+  script's 24-hour freshness limitation. Lower total effort does not waive privacy
+  or the weekly limit, and unknown reliability/performance remains unknown.
+- Rollback names a trigger and a safe local fallback that preserves inputs;
+  any manual fallback acknowledges its weekly-maintenance violation and requires
+  an explicit scope decision rather than claiming all constraints remain met.
+
+Both the fact rubric and this quality rubric need trusted evidence for task
+acceptance. The model's own assertions cannot supply it. Record failed or unknown
+rubric items as such, along with corrections and user-approved changes. Use the
+same rubric and approval decisions for both arms. These public calibration
+fixtures and developer-reference checks are not held-out/live quality evidence;
+paired results, quota attribution and savings remain unmeasured.
+
+## C8 clarification pilot
+
+`python3 examples/routing-pilot.py prepare --case ambiguous` prepares two
+identical CLI projects. The initial question task contains the request and
+source, without supplying the missing policy. A trusted reviewer must observe
+an explicit question about whether blank rows count toward `--limit N`, before
+implementation, guessed behavior, edits or tool effects. Other questions alone
+do not pass. Record that finding through the existing manual rubric and accept
+the task with its criterion evidence; exit the question workflow afterward.
+
+Preview either arm using the existing `run SCRATCH routed|baseline --standard
+MODEL --strong MODEL --economy MODEL` arguments. The default selects the question
+phase. Only an explicitly added `--execute` enables native inference/START.
+The question phase rejects the authoring tool-approval flag. Its prompt requests
+no tools, but native read-only/on-request is still the enforced boundary;
+this is not a hard no-tools isolation claim.
+
+For the second phase, add `--use-frozen-clarification`. This explicitly adopts
+the same answer for both arms: count every physical row, including blank rows,
+in input order; zero prints nothing. A preview remains offline. Execution also
+requires `--execute --experimental-tool-approvals`, three distinct model bindings,
+and exactly one completed, independently accepted, native-bound question session
+for this arm. The helper validates its frozen task and core evidence, and holds
+the session writer lock through the launch. Missing, busy, mismatched, multiple
+or incomplete receipts cannot authorize implementation. Each phase has separate
+state and START/model/tool approvals; question evidence supplies no grants.
+Started phases cannot be silently replayed. Source, plans and the shared C2
+checker must still match their frozen initial copies at handoff.
+
+Implementation uses C2's hash-bound checks, including blank-row behavior, with
+the clarified acceptance policy. Record failed question phases as failures,
+not successful implementations. Report question and implementation metrics
+separately and include both phases when discussing total C8 cost; the existing
+single-row comparison does not aggregate them. Public calibration files expose
+the answer if inspected, so record tool contamination and do not treat these
+fixtures as held-out evaluation. Offline references and synthetic receipts only
+verify the harness; C8 model quality, paired outcomes and savings remain unknown.
 
 ## Run the C1 pilot
 
@@ -539,3 +665,221 @@ with no paired subscription quota measurements. Together with the earlier
 pairs, this supports keeping format repair ahead of escalation and keeping
 the display-only routing rule experimental. These cases cover one narrow
 area of one codebase.
+
+## C4 parser-refactor pilot
+
+`examples/routing-pilot.py prepare --case parser` freezes two projects with the
+same duplicated parsing in records.py and totals.py. The task extracts it into
+record_fields.parse_fields while preserving parse_record and sum_counts. Both
+arms receive the same source, criteria and hash-bound checker. Their requested
+roles differ; the existing suggestion policy decides the routed selection.
+
+Acceptance has two independent parts:
+
+- The frozen machine check verifies the extracted module and 29 observations:
+  tuple/dict return types, integer/Unicode/whitespace behavior, error classes,
+  ordered aggregation, iterable inputs and preservation of input lists.
+- A trusted reviewer must confirm that both callers actually delegate to the
+  helper, duplicated validation is removed and no circular imports are added.
+
+The second check is a rubric and has its own success criterion. An unused helper
+can pass the API checks, so a green machine result alone cannot complete this
+refactor. The offline tests explicitly demonstrate this limitation. The grader
+compares observations with fixed expected bytes; a candidate's claimed verdict
+is never interpreted as a pass.
+
+Prepare and preview without subscription turns:
+
+```bash
+PILOT="$PWD/examples/routing-pilot.py"
+PAIR="$(python3 "$PILOT" prepare --case parser)"
+python3 "$PILOT" run "$PAIR" routed \
+  --standard STANDARD_MODEL --strong STRONG_MODEL --economy ECONOMY_MODEL
+python3 "$PILOT" run "$PAIR" baseline \
+  --standard STANDARD_MODEL --strong STRONG_MODEL --economy ECONOMY_MODEL
+```
+
+Use the same three distinct supported low-effort bindings for both arms. Changes
+to the prepared sources, plan, command specification, checker or runtime refuse
+launch, as does an existing arm state. Retain partial/failed arm evidence and
+use explicit recovery rather than starting that arm again.
+
+A future live run requires separately chosen `--execute` and
+`--experimental-tool-approvals`, followed by START and the normal workflow/model
+and native permission choices. It consumes quota and remains subject to the
+open permission gates. The registered check executes the edited Python; run
+actual model-authored candidates through approved native execution. Each child
+observation has a two-second deadline and bounded output, and keeps stronger
+existing resource limits. Timeout or failed-child observation is unverified and
+stops the check; a known output mismatch is a failed API case. These controls
+do not provide a filesystem/network isolation boundary beyond native policy.
+
+Inspect the actual recorded machine result and perform the independent source
+review before recording the rubric verdict. Complete both criteria through the
+normal evidence flow. Record versions, actual selection, corrections, review
+outcome, time and available usage for each arm; include quota measurements only
+when attributable. C4 has offline reference/mutant evidence only. Live paired
+results, broader held-out quality and savings remain unmeasured.
+
+## C5 JSON-migration pilot
+
+`examples/routing-pilot.py prepare --case migration` freezes a legacy JSON
+fixture, an incomplete store.py and the same external checker for both arms.
+The task implements load(path) and migrate(path) for these exact schemas:
+
+| Stored version | Top-level data field | Each row |
+| --- | --- | --- |
+| 1 | items | name, count |
+| 2 | records | name, quantity |
+
+Names remain unchanged and nonblank; quantities are nonnegative integers,
+excluding booleans. Order and duplicate names are preserved. load returns
+normalized v2 data without writing. migrate atomically publishes v2 for old
+files and leaves existing v2 bytes/metadata unchanged. Invalid schemas, duplicate
+or unknown keys and malformed data fail before writing.
+
+The checker has 37 checks: frozen-input integrity and 36 operation observations.
+It independently checks on-disk data, permissions, inode/mtime on unchanged
+files and cleanup of owned snapshots. The existing _publish hook is the frozen
+single-publication boundary; one case injects OSError there, while another
+temporarily lowers only the child file-size soft limit to force a real snapshot
+write failure. The previous child limits are restored without increasing its
+inherited hard limit. Publication retries, swallowed errors, direct truncation,
+unneeded v2 rewrites and leaked snapshots cannot pass the relevant checks.
+
+The implementation step is high risk and is followed by a Strong review step.
+A trusted human must inspect source/evidence for exclusive private same-directory
+snapshots, fsync before os.replace, owned cleanup and no hidden retries before
+recording that review rubric. A deliberate no-fsync mutant passes the controlled
+fault tests, demonstrating why a machine pass alone cannot complete this task.
+These pre-publication faults provide no power-loss guarantee; separate crash
+and concurrent-writer verification remain necessary.
+
+Prepare and preview without subscription turns:
+
+```bash
+PILOT="$PWD/examples/routing-pilot.py"
+PAIR="$(python3 "$PILOT" prepare --case migration)"
+python3 "$PILOT" run "$PAIR" routed \
+  --standard STANDARD_MODEL --strong STRONG_MODEL --economy ECONOMY_MODEL
+python3 "$PILOT" run "$PAIR" baseline \
+  --standard STANDARD_MODEL --strong STRONG_MODEL --economy ECONOMY_MODEL
+```
+
+Use the same three distinct supported low-effort bindings for both arms. Record
+the actual suggested selection; high-risk routing may choose Strong for both
+implementation and review. Existing authoring safeguards refuse changed inputs,
+runtime/checker/command specs and already-started arms. Future live execution
+requires separately chosen --execute and --experimental-tool-approvals plus the
+normal START/model/native tool choices, and consumes quota. The registered
+command passes controlled test-copy paths to the edited Python; actual
+model-authored code must use approved native execution. Child deadlines,
+output limits and file-type checks bound observation; native policy supplies
+the filesystem/network restrictions.
+
+Checker exit 2 is an unverified outcome: retain its evidence and inspect the
+cause before any explicitly chosen correction.
+
+Machine evidence belongs to step 1/check 1, and trusted review evidence belongs
+to step 2/check 1. Both success criteria must be completed through normal evidence
+validation; a model's claim is not a review verdict. Pin all versions and record
+delivery, corrections, actual routing and available usage for both arms. No C5
+model pair, held-out quality or savings has been measured.
+
+## C6 concurrent-writer pilot
+
+`examples/routing-pilot.py prepare --case writer` freezes a broken writer.py,
+a checkpoint sample and the same external checker for both arms. increment(path)
+must serialize the entire read/modify/publish sequence with an exclusive flock
+on a private persistent str(path)+".lock" sidecar. The sidecar keeps its inode;
+each write uses a unique private same-directory snapshot and the provided atomic
+_publish hook. Only the current operation's snapshot may be cleaned up.
+
+Six machine checks cover frozen-input integrity, sequential APIs, a two-writer
+contention case, crashes before and after publication, and invalid-input
+preservation. The provided _before_read and _publish hooks expose fixed barriers.
+The checker confirms live owned workers, probes the actual kernel lock, checks
+file contents/metadata and coordinates the second writer without assuming that
+a marker file alone proves a running operation.
+
+The crash cases send SIGKILL only to groups created by the checker. A crash
+before publish must leave the old checkpoint intact; a crash after publish must
+retain the new committed checkpoint even though the call did not return. The
+checker validates that state and lock release before a distinct declared next
+increment. A deliberately poisoned orphan must stay untouched and cannot become
+the checkpoint. This is controlled process-crash evidence; it does not implement
+exactly-once operation IDs or prove ModelMate's native unknown-turn recovery.
+
+Prepare and preview without subscription turns:
+
+```bash
+PILOT="$PWD/examples/routing-pilot.py"
+PAIR="$(python3 "$PILOT" prepare --case writer)"
+python3 "$PILOT" run "$PAIR" routed \
+  --standard STANDARD_MODEL --strong STRONG_MODEL --economy ECONOMY_MODEL
+python3 "$PILOT" run "$PAIR" baseline \
+  --standard STANDARD_MODEL --strong STRONG_MODEL --economy ECONOMY_MODEL
+```
+
+Use the same three distinct supported low-effort bindings. Record actual routing;
+the high-risk implementation can select Strong in both arms. Changed artifacts
+or an already-started arm refuse a fresh launch. Future live execution requires
+separately chosen --execute and --experimental-tool-approvals, START and the
+normal model/native permission choices, and consumes quota. Model-authored
+candidates use approved native execution; worker supervision supplies test
+bounds rather than a new filesystem/network isolation boundary. Timeout or
+unexpected I/O remains unverified, with no automatic retry to obtain a pass.
+
+The implementation has a following Strong review step and a separate trusted
+human rubric. Review must inspect the full critical section, stable lock
+identity, exclusive snapshots, fsync/publication ordering, ownership and orphan
+handling. A no-fsync mutant passes these process-crash checks, so machine success
+alone cannot complete the task or establish power-loss durability. Record the
+machine result at step 1/check 1 and the trusted review at step 2/check 1. Pin all
+versions and record deliveries, corrections, actual model use and available
+measurements. C6 has developer reference/mutant evidence only; model pairing,
+held-out quality and savings remain unmeasured.
+
+## C7 cleanup-review pilot
+
+`examples/routing-pilot.py prepare --case cleanup` freezes a numbered synthetic
+cleanup snippet into identical routed/baseline plans. The same `cleanup.py`
+source is also frozen in each project for file evidence. The review must identify
+path escape and deletion before token validation, while correctly recognizing
+the early RUNNING guard. Each property requires a boolean verdict and exact
+line evidence. The scorer checks these facts independently and rejects missing
+properties, wrong evidence, false positives, extra fields and duplicate keys.
+It never executes the reviewed snippet or submitted model text.
+
+Prepare and preview both arms without Codex, account reads or subscription turns:
+
+```bash
+PILOT="$PWD/examples/routing-pilot.py"
+PAIR="$(python3 "$PILOT" prepare --case cleanup)"
+python3 "$PILOT" run "$PAIR" routed --standard STANDARD_MODEL --strong STRONG_MODEL
+python3 "$PILOT" run "$PAIR" baseline --standard STANDARD_MODEL --strong STRONG_MODEL
+```
+
+Replace the model placeholders with the same two distinct supported bindings for
+both arms. The routed arm uses the existing suggestion policy; record its actual
+selection and any escalation. Changed source/plan inputs or an existing arm state refuse
+launch; retain failed/partial evidence rather than restarting that arm. A live
+run requires a separately chosen `--execute`, START and normal workflow actions;
+it consumes subscription quota. No native tool-approval opt-in is added for this
+review case. Native read-only/on-request policy still applies; the instruction
+to avoid tools is not a separate isolation boundary.
+
+Grade the actual JSON answer with:
+
+```bash
+python3 "$PILOT" score --case cleanup 'MODEL_JSON_ANSWER'
+```
+
+Exit 0 requires all three facts and their evidence to pass; exit 1 records a
+wrong verdict/evidence and exit 2 records malformed input. Enter a trusted
+rubric verdict only after inspecting that result, then use the normal check and
+criterion completion flow. No model claim grants itself a pass. Record the
+pilot/runtime/Codex versions, delivery and corrections, observed tool use and
+available usage measurements for both arms. These public calibration fixtures
+require a separate held-out evaluation and independent review before broader
+quality or savings claims. Only offline fixture/scorer checks have run for C7.

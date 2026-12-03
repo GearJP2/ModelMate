@@ -220,8 +220,16 @@ class LiveBackendTests(unittest.TestCase):
     def test_unrepresented_native_approval_scopes_never_get_an_accept_token(self):
         for field, value in [('kind', 'writeStdin'), ('kind', 'humanCommand'),
                              ('approvalId', 'callback'), ('environmentId', 'remote'),
+                             ('environmentId', ''), ('environmentId', 'LOCAL'), ('environmentId', ' local'),
+                             ('environmentId', True), ('environmentId', {}), ('environmentId', ['local']),
                              ('networkApprovalContext', {'host': 'example.org'}), ('grantRoot', '/tmp'),
                              ('additionalPermissions', {'fileSystem': {'write': ['/tmp']}}),
+                             ('additionalPermissions', {}),
+                             ('availableDecisions', 'accept'), ('availableDecisions', ['accept']),
+                             ('availableDecisions', ['decline']),
+                             ('availableDecisions', ['accept', 'decline', False]),
+                             ('availableDecisions', ['accept', 'decline'] * 33),
+                             ('unexpectedField', None),
                              ('reason', {'unexpected': 'object'}), ('startedAtMs', True),
                              ('commandActions', {'unexpected': 'object'})]:
             with self.subTest(field=field):
@@ -236,13 +244,48 @@ class LiveBackendTests(unittest.TestCase):
                 self.assertFalse(c._approvals)
                 c.send.assert_called_once_with({'id': 'request', 'result': {'decision': 'decline'}})
 
+    def test_explicit_local_environment_is_displayed_before_accept_once(self):
+        c = self.backend(); c.turn_id = 'turn'; c.shell.active = True
+        c.handle_event({'id': 'request', 'method': 'item/commandExecution/requestApproval', 'params': {
+            'threadId': 'thread', 'turnId': 'turn', 'itemId': 'item',
+            'command': 'printf synthetic', 'cwd': '/tmp', 'environmentId': 'local'}})
+        c.send.assert_not_called()
+        self.assertIn('"environmentId": "local"', c.shell.output.getvalue())
+        c.shell.line('/approve ' + c.shell.pending['token'])
+        c.send.assert_called_once_with({'id': 'request', 'result': {'decision': 'accept'}})
+        self.assertEqual(c.shell.permissions, 'read_only')
+
+    def test_cancel_only_denial_offer_never_selects_a_session_grant(self):
+        for choice, expected in (('approve', 'accept'), ('decline', 'cancel'), ('pause', 'cancel')):
+            with self.subTest(choice=choice):
+                c = self.backend(); c.turn_id = 'turn'; c.shell.active = True
+                c.handle_event({'id': 'request', 'method': 'item/commandExecution/requestApproval', 'params': {
+                    'threadId': 'thread', 'turnId': 'turn', 'itemId': 'item',
+                    'command': 'printf synthetic', 'cwd': '/tmp',
+                    'availableDecisions': ['accept', 'acceptForSession', 'cancel']}})
+                c.send.assert_not_called()
+                self.assertIn('"denialDecision": "cancel"', c.shell.output.getvalue())
+                c._answer_tool(c.shell.pending['token'], choice)
+                c.send.assert_called_once_with({'id': 'request', 'result': {'decision': expected}})
+                self.assertEqual(c.shell.permissions, 'read_only')
+
+    def test_unsupported_scope_with_cancel_offer_is_cancelled_without_token(self):
+        c = self.backend(); c.turn_id = 'turn'; c.shell.active = True
+        c.handle_event({'id': 'request', 'method': 'item/commandExecution/requestApproval', 'params': {
+            'threadId': 'thread', 'turnId': 'turn', 'itemId': 'item', 'command': 'printf synthetic',
+            'cwd': '/tmp', 'environmentId': 'remote', 'availableDecisions': ['accept', 'cancel']}})
+        self.assertIsNone(c.shell.pending)
+        c.send.assert_called_once_with({'id': 'request', 'result': {'decision': 'cancel'}})
+
     def test_known_schema_metadata_keeps_accept_once_without_selecting_amendments(self):
         c = self.backend();c.turn_id = 'turn';c.shell.active = True
         params = {'threadId': 'thread', 'turnId': 'turn', 'itemId': 'item',
                   'command': 'printf synthetic', 'cwd': '/tmp', 'kind': 'command', 'reason': 'synthetic check',
                   'startedAtMs': 1, 'approvalId': None, 'environmentId': None, 'networkApprovalContext': None,
                   'commandActions': [], 'proposedExecpolicyAmendment': ['printf'],
-                  'proposedNetworkPolicyAmendments': []}
+                  'proposedNetworkPolicyAmendments': [], 'additionalPermissions': None,
+                  'availableDecisions': ['accept', 'decline', 'acceptForSession', 'cancel',
+                      {'acceptWithExecpolicyAmendment': {'execpolicy_amendment': ['printf']}}]}
         c.handle_event({'id': 'request', 'method': 'item/commandExecution/requestApproval', 'params': params})
         c.send.assert_not_called()
         c.shell.line('/approve ' + c.shell.pending['token'])

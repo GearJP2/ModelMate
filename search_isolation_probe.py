@@ -1,4 +1,4 @@
-"""P13 isolation diagnostic: offline by default; live Wikipedia requires explicit opt-in."""
+"""P13 isolation diagnostic: offline by default; live lookups require explicit opt-in."""
 import argparse
 import hashlib
 import json
@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 
-from modelmate import ProbeError, SEARCH_MOUNTS, _unique_json_object, read_workflow_confirmation, run_isolated_search, run_search_process, validate_search_packet, validate_search_worker_response
+from modelmate import ProbeError, SEARCH_MOUNTS, _unique_json_object, read_workflow_confirmation, run_isolated_search, run_search_process, searxng_host, read_search_ca, validate_search_packet, validate_search_worker_response
 
 
 CHILD = r"""
@@ -292,13 +292,42 @@ def probe_socket_creation():
 def live_wikipedia(language, input_stream, output):
     host = {'en': 'en.wikipedia.org', 'th': 'th.wikipedia.org'}[language]
     query = {'en': 'Python programming language', 'th': 'ภาษาไพทอน'}[language]
-    report = dict(scope='isolated_wikipedia_dns_tls_only', g3Passed=False,
+    return live_lookup('Wikipedia', host, query, input_stream, output)
+
+
+def live_searxng(origin, input_stream, output, *, ca_file=None):
+    try:
+        host = searxng_host(origin)
+    except ProbeError:
+        return dict(status='unverified', reason='invalid_searxng_origin',
+                    scope='isolated_searxng_dns_tls_only', g3Passed=False,
+                    modelTurnsRequested=0, searchLaunches=0)
+    certificate = None
+    if ca_file is not None:
+        try:
+            if host.split(':')[0] != '127.0.0.1':
+                raise ProbeError('Custom CA requires the explicit loopback test endpoint.')
+            certificate = read_search_ca(ca_file)
+        except (ProbeError, OSError, ValueError):
+            return dict(status='unverified', reason='invalid_local_ca', scope='isolated_searxng_dns_tls_only',
+                        g3Passed=False, modelTurnsRequested=0, searchLaunches=0)
+    return live_lookup('SearXNG', host, 'Python programming language', input_stream, output,
+                       **({'ca_certificate': certificate} if certificate is not None else {}))
+
+
+def live_lookup(source, host, query, input_stream, output, *, ca_certificate=None):
+    report = dict(scope='isolated_' + source.lower() + '_dns_tls_only', g3Passed=False,
                   modelTurnsRequested=0, searchLaunches=0)
     def write(message):
         output.write(message + '\n');output.flush()
     token = 'SEARCH ' + secrets.token_hex(4)
-    write('One isolated public Wikipedia lookup; no model/account call. No retry.')
+    write('One isolated public ' + source + ' lookup; no model/account call. No retry.')
+    if source == 'SearXNG':
+        write('Use a trusted instance with JSON enabled; it may forward this public query to its search engines.')
     write('Host: ' + host + ' · Query: ' + query)
+    if ca_certificate is not None:
+        report['customCaSha256'] = hashlib.sha256(ca_certificate).hexdigest()
+        write('Explicit local CA SHA-256 (PEM): ' + report['customCaSha256'])
     write('Type ' + token + ' then Enter, or CANCEL.')
     if not read_workflow_confirmation(input_stream, write, confirmation=token):
         return dict(report, status='cancelled')
@@ -309,22 +338,39 @@ def live_wikipedia(language, input_stream, output):
         if not probe_socket_creation():
             return dict(report, status='unverified', reason='host_socket_capability_unavailable')
         report['searchLaunches'] = 1
-        results = run_isolated_search(query, host, 'Wikipedia')
-        validate_search_packet(dict(version=1, source='Wikipedia', host=host, query=query, results=results))
+        results = run_isolated_search(query, host, source,
+            **({'ca_certificate': ca_certificate} if ca_certificate is not None else {}))
+        validate_search_packet(dict(version=1, source=source, host=host, query=query, results=results))
     except (ProbeError, OSError, ValueError):
         return dict(report, status='unverified', reason='isolated_lookup_failed')
-    checks = dict(resultsAvailable=bool(results),
-        canonicalSourceUrls=all(row['url'].startswith('https://' + host + '/?curid=') for row in results))
+    checks = dict(resultsAvailable=bool(results))
+    if source == 'Wikipedia':
+        checks['canonicalSourceUrls'] = all(row['url'].startswith('https://' + host + '/?curid=') for row in results)
+    else:
+        checks['resultPacketValidated'] = True
     return dict(report, status='scoped_live_verified' if all(checks.values()) else 'unverified', checks=checks)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--live-wikipedia', choices=('en', 'th'),
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--live-wikipedia', choices=('en', 'th'),
         help='opt in to one fixed public query after exact confirmation; no inference')
+    modes.add_argument('--live-searxng', metavar='HTTPS_ORIGIN',
+        help='opt in to one fixed public query on a trusted JSON-enabled instance; no inference')
+    parser.add_argument('--ca-file', metavar='PUBLIC_PEM_CA',
+        help='explicit public CA for loopback --live-searxng only; does not change system trust')
     args = parser.parse_args(argv)
+    if args.ca_file is not None and args.live_searxng is None:
+        parser.error('--ca-file requires --live-searxng with an explicit loopback HTTPS endpoint')
     try:
-        report = live_wikipedia(args.live_wikipedia, sys.stdin, sys.stderr) if args.live_wikipedia else probe()
+        if args.live_wikipedia:
+            report = live_wikipedia(args.live_wikipedia, sys.stdin, sys.stderr)
+        elif args.live_searxng is not None:
+            report = live_searxng(args.live_searxng, sys.stdin, sys.stderr,
+                **({'ca_file': args.ca_file} if args.ca_file is not None else {}))
+        else:
+            report = probe()
     except KeyboardInterrupt:
         report = dict(status='unverified', reason='interrupted_outcome_unknown', g3Passed=False, modelTurnsRequested=0)
     print(json.dumps(report, sort_keys=True))

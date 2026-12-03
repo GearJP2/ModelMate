@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "goal": "Prepare a short public claim/source comparison for independent human verification, without automatic search or self-verification.",
+  "clarifications": [],
+  "success_criteria": [
+    "The answer correctly distinguishes the supported claim from the contradicted claim, cites the official Python FAQ, and receives independent human source verification for both findings."
+  ],
+  "steps": [
+    {
+      "kind": "implement",
+      "objective": "In at most 120 words, compare these two claims: A: Python supports procedural and functional programming as well as object-oriented programming. B: Python supports only object-oriented programming. State supported, contradicted or unknown for each and briefly explain why. Cite https://docs.python.org/3/faq/general.html#what-is-python as the source to be checked independently. Do not claim to have fetched or verified the page. Do not call tools, search, read files, retry or mark any check passed. If uncertain, say unknown and stop. The user will open the source and judge each claim separately.",
+      "role": "standard",
+      "effort": "low",
+      "risk": "normal",
+      "reason": "Explicit public source-check workflow diagnostic; not a held-out quality evaluation.",
+      "checks": [
+        {
+          "kind": "source",
+          "criterion": "The user opened the official FAQ's What is Python section and checked that the answer's finding for claim A is supported by the page and cites that exact source. A URL alone is insufficient."
+        },
+        {
+          "kind": "source",
+          "criterion": "The user checked the same source and confirmed that the answer rejects claim B as contradicted, rather than accepting a false claim because a URL was provided."
+        }
+      ]
+    }
+  ]
+}

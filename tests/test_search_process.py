@@ -50,12 +50,44 @@ class SearchProcessTests(unittest.TestCase):
         while True:
             try:
                 state = Path('/proc', str(pid), 'stat').read_text().split(') ')[1][0]
-            except FileNotFoundError:
+            except (FileNotFoundError, ProcessLookupError):
                 state = None
             if state in (None, 'Z') or time.monotonic() >= deadline:
                 break
             time.sleep(.01)
         self.assertIn(state, (None, 'Z'))
+
+    def test_cancel_before_launch_never_creates_a_process(self):
+        with patch('modelmate.subprocess.Popen') as launch:
+            with self.assertRaisesRegex(ProbeError, 'cancelled'):
+                self.run_child('pass', cancelled=lambda: True)
+            launch.assert_not_called()
+
+    def test_cancel_kills_open_or_closed_stdout_worker_and_descendant(self):
+        for closed in (False, True):
+            with self.subTest(closed=closed):
+                marker = self.root / 'cancel.pid'
+                marker.unlink(missing_ok=True)
+                code = ("import os,subprocess,sys,time; from pathlib import Path; "
+                        "child=subprocess.Popen([sys.executable,'-I','-S','-c','import time; time.sleep(30)'], "
+                        + ("stdout=subprocess.DEVNULL); " if closed else "stdout=None); ")
+                        + "Path('cancel.pid').write_text(str(os.getpid())+' '+str(child.pid)); "
+                        + ("os.close(1); " if closed else "") + "time.sleep(30)")
+                before = time.monotonic()
+                with self.assertRaisesRegex(ProbeError, 'cancelled'):
+                    self.run_child(code, cancelled=marker.exists)
+                self.assertLess(time.monotonic() - before, 2)
+                for pid in marker.read_text().split():
+                    deadline = time.monotonic() + 2
+                    while True:
+                        try:
+                            state = Path('/proc', pid, 'stat').read_text().split(') ')[1][0]
+                        except (FileNotFoundError, ProcessLookupError):
+                            state = None
+                        if state in (None, 'Z') or time.monotonic() >= deadline:
+                            break
+                        time.sleep(.01)
+                    self.assertIn(state, (None, 'Z'))
 
     def test_invalid_limits_never_launch(self):
         for kwargs in ({'timeout': 0}, {'timeout': float('nan')}, {'output_limit': True},
