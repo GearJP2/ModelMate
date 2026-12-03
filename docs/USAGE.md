@@ -405,6 +405,9 @@ python3 modelmate.py --workflow examples/explain-lists.json --role-model standar
 ต้องมี HTTP(S) URL และ finding ที่ไม่ว่าง; การมี URL อย่างเดียวไม่ใช่หลักฐานว่า claim ถูกต้อง
 URL และ finding ถูกเก็บใน local checkpoint จึงไม่ควรใส่ credential หรือข้อมูลลับ
 ใช้ `fail` เมื่อแหล่งข้อมูลไม่รองรับ และ `unknown` เมื่อยังตรวจไม่ได้
+ตัวอย่าง public diagnostic ที่แยก claim ถูก/ผิดอยู่ใน `examples/source-checks.json`;
+ดูขั้นตอนตรวจด้วยผู้ใช้ใน [VERIFICATION.md](VERIFICATION.md#prepared-independent-source-check-workflow--2026-12-03)
+ตัวอย่างนี้ไม่ใช่ automated fact checking หรือชุดประเมินคุณภาพทั่วไป
 คำตอบของโมเดลไม่เรียกคำสั่งนี้เอง และใช้คำสั่งนี้แทน test/lint exit code ไม่ได้
 
 เมื่อ Codex ยืนยันว่า turn จบ โปรแกรมบันทึกผล test/lint ที่ตรวจว่าตรงกับคำสั่ง

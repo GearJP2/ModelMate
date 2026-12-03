@@ -1406,6 +1406,22 @@ See VERIFICATION.md for full hashes and scope. No model/HTTP was rerun or runtim
 changed while recording it. Next eligible work addresses remaining G3/source
 quality and release dependencies, without repeating this passed lookup.
 
+2026-12-03 source-verdict workflow preparation (P13, MOCK_VERIFIED): the new
+public `examples/source-checks.json` uses the existing source-check controller
+and CLI, with no new verifier/runtime path. A supported Python-programming claim
+and a contradicted exclusive claim must receive separate human findings against
+the official FAQ. The page was inspected during preparation; the model is not
+instructed to fetch/search and cannot certify the checks. Offline schema and
+CLI preview pass. VERIFICATION.md documents an optional single-/next manual
+procedure, genuine pass/fail/unknown verdicts and no corrective turn after a
+failed/unknown finding. This is not a hard one-turn verifier, live source-check
+evidence, general source-quality proof or P16 held-out data. No inference was
+used. Next eligible evidence is the actual human comparison and controller
+source-verdict flow on this public diagnostic; broader G3 gates stay open.
+Validation: existing workflow-entry tests passed 30 tests in 0.692 seconds;
+`git diff --check` passed. Runtime is unchanged at 6cd436a7. No full-suite or
+inference rerun was needed for the plan/documentation-only change.
+
 SearXNG endpoint readiness audit (2026-11-29): the user has no trusted instance.
 The public instance directory and official Search API documentation were checked;
 an online HTML instance is not proof of enabled JSON, and official docs note that

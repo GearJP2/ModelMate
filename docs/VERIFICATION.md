@@ -6466,3 +6466,52 @@ HTTP was rerun to record this result. Documentation-only diff checks passed;
 the existing offline suite was not repeated. The positive cold-resume case no
 longer needs repetition; next eligible evidence concerns the remaining named
 G3 boundaries and independent source quality, not another identical lookup.
+
+## Prepared independent source-check workflow — 2026-12-03
+
+`examples/source-checks.json` exercises the existing human source-verdict path
+without another search or a new verifier. It is a public diagnostic, not a
+held-out evaluation or a claim that G3/source quality is complete. The official
+[Python FAQ, What is Python](https://docs.python.org/3/faq/general.html#what-is-python)
+was inspected while preparing the plan: it describes procedural and functional
+programming in addition to object-oriented programming. The two frozen claims
+ask the model to distinguish that supported statement from an exclusive
+object-oriented claim that the source contradicts. The model is instructed not
+to fetch the page, use tools, retry or certify its own checks.
+
+Preview needs no account/network or inference:
+
+```bash
+python3 modelmate.py --workflow examples/source-checks.json --role-model standard=gpt-6.1-sol
+```
+
+An explicitly user-run live procedure can then use:
+
+```bash
+python3 modelmate.py --workflow examples/source-checks.json \
+  --role-model standard=gpt-6.1-sol --execute-workflow
+```
+
+Read the plan, enter START and issue `/next` once. This requests a subscription
+model turn. This is the ordinary workflow CLI, not a verifier that imposes a
+one-turn hard limit: do not issue another `/next` for this diagnostic. Wait for
+the completed terminal/CHECKING state. Independently open the FAQ and compare
+the actual answer, its URL and each finding against that section. URL presence
+alone cannot pass either check. Do not claim the model fetched the page.
+
+For each numbered source check, use `/verify-source NUMBER pass|fail|unknown
+https://docs.python.org/3/faq/general.html#what-is-python "your checked claim and finding"`.
+Choose pass only after actual inspection supports the model's finding. For check
+2, pass means the model correctly rejects the false claim, not that the false
+claim becomes true. A wrong answer is fail; an unreadable page or unresolved
+comparison is unknown. Record the real finding, not copied approval prose.
+If either result is fail/unknown, exit without another turn; keep it unverified.
+Only when both checks genuinely pass, use `/check`, `/finish 1=1.1,1.2` and
+`/exit`. Report the two verdicts/findings and final state, omitting session IDs,
+account details and unrelated local content.
+
+This procedure does not call the isolated search worker or establish native
+tool exclusion, arbitrary briefing accuracy, a quality comparison, cleanup or
+all G3 boundaries. Source verdicts are explicit human evidence, never automated
+fact checking. No model was called while preparing it; only the public FAQ was
+browsed. Offline validation checked the plan schema and real CLI preview.
