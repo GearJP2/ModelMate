@@ -6528,3 +6528,14 @@ A second /check accepted the step, and /finish mapped both source findings to
 the task criterion. The final status reported DONE, 1/1 steps, 1 attempt and
 0 rechecks. This is scoped LIVE_VERIFIED for the explicit source-verdict and
 completion flow. The broader source-quality evaluation and G3 remain open.
+
+## P12 server-loss preflight at 99c0a50
+
+With Codex CLI 0.173.0, the installed private App Server published its Unix
+socket, accepted a local connection from ModelMate, and exited when its owned
+context closed. The socket directory was removed. No RPC or inference was sent.
+
+The 15 offline transport tests and three server-loss verifier tests passed.
+These cover synthetic disconnect handling and local cleanup. The live
+`--terminate-recheck-server` report is still needed to observe unknown-state
+persistence and replay blocking during an actual recheck.
