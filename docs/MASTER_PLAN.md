@@ -584,6 +584,15 @@ unknown tool และ malformed approval หยุด, stronger managed policy 
 
 ### P10 — Workflow และ correction budget
 
+2026-12-04 source-check workflow correction (P10, MOCK_VERIFIED): /check now
+lists missing source verdicts and keeps the completed attempt open for
+/verify-source. The CLI regression checks zero and partial evidence, then
+records both verdicts and finishes the original attempt. Explicit unknown
+verdicts still follow the existing UNVERIFIED path. The user-run diagnostic
+reached CHECKING after resume with no additional model turn, but an early
+/check retired the attempt in that version. The successful live source-verdict
+path remains to be verified. Offline validation passed 971 tests.
+
 Auto stop/late-completion correction (2026-11-26): shared workflow cancel now
 revokes the process-local automatic advancement opt-in before requesting native
 stop. Exit/EOF/KeyboardInterrupt share that path. Valid negative model/tool/pause

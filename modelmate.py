@@ -1789,6 +1789,11 @@ class WorkflowHost:
                 or active is None or active['id'] != self._binding['attempt_id']):
             raise ProbeError('No confirmed completed attempt ready for checks.')
         checks = state['plan']['steps'][state['step_index']]['checks']
+        pending_sources = [str(i + 1) for i, check in enumerate(checks)
+                           if check['kind'] == 'source' and i not in active['checks']]
+        if pending_sources:
+            raise ProbeError('Record /verify-source results before /check for checks '
+                             + ', '.join(pending_sources) + '.')
         missing = [i + 1 for i, check in enumerate(checks)
                    if check['kind'] in ('test', 'lint') and i not in active['checks']]
         for number in missing:
