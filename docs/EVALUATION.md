@@ -35,6 +35,27 @@ claiming equivalent quality. Report any observed consumption difference with
 its denominator, paired sample count and scope. The table defines planned
 cases. The C1 pilot result is recorded below. Quota savings remain unmeasured.
 
+## Real-task intake for P16
+
+Use the following record for each authorized real task before either arm runs.
+Keep private inputs and held-out rubrics outside the repository. Initially,
+share only the task category and whether approved material is available.
+
+| Field | Record before running |
+| --- | --- |
+| Scope | Case ID, task category, allowed inputs and actions, and authorization to send the selected inputs to Codex |
+| Frozen inputs | Starting revision or snapshot hash, exact task and clarifications, and equivalent clean copies for both arms |
+| Acceptance | Critical checks, scoring rubric, expected evidence and an independent reviewer |
+| Split | Calibration or held-out, assigned before tuning. Keep related variants in the same split |
+| Comparison | Manual baseline selection, routing bindings, common permissions and correction budget, and pair order |
+
+Use calibration cases to adjust routing. Freeze the resulting policy and
+score held-out cases against the predeclared rubric without using them to
+adjust that policy. If a held-out case informs tuning, record that change and
+reserve a fresh held-out case for the next evaluation. Record both outcomes
+even when a run pauses or fails. Use the paired-run rules above for usage and
+quality claims. Public pilots remain calibration material.
+
 ## A3 installation documentation pilot
 
 `python3 examples/routing-pilot.py prepare --case install` creates matching
