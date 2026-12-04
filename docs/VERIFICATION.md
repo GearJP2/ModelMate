@@ -6515,3 +6515,16 @@ tool exclusion, arbitrary briefing accuracy, a quality comparison, cleanup or
 all G3 boundaries. Source verdicts are explicit human evidence, never automated
 fact checking. No model was called while preparing it; only the public FAQ was
 browsed. Offline validation checked the plan schema and real CLI preview.
+
+## Live source-verdict workflow — 2026-12-04
+
+The user ran `examples/source-checks.json` on the feature branch containing
+`e681d6a` (repository runtime SHA-256
+`373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`).
+One work attempt produced the expected classifications and cited the official
+Python FAQ. An early /check listed missing source checks 1 and 2 and kept the
+attempt in CHECKING. The user recorded two pass verdicts via /verify-source.
+A second /check accepted the step, and /finish mapped both source findings to
+the task criterion. The final status reported DONE, 1/1 steps, 1 attempt and
+0 rechecks. This is scoped LIVE_VERIFIED for the explicit source-verdict and
+completion flow. The broader source-quality evaluation and G3 remain open.

@@ -592,6 +592,9 @@ verdicts still follow the existing UNVERIFIED path. The user-run diagnostic
 reached CHECKING after resume with no additional model turn, but an early
 /check retired the attempt in that version. The successful live source-verdict
 path remains to be verified. Offline validation passed 971 tests.
+User-run follow-up on 2026-12-04 is scoped LIVE_VERIFIED: early /check kept
+CHECKING, both /verify-source verdicts were accepted, and /finish reached DONE
+in one attempt with zero rechecks. See VERIFICATION.md for scope and version.
 
 Auto stop/late-completion correction (2026-11-26): shared workflow cancel now
 revokes the process-local automatic advancement opt-in before requesting native
