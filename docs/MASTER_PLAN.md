@@ -699,6 +699,12 @@ corrupt JSON ไม่ถูกทับ, unsupported future version ไม่�
 
 ### P12 — Resume / cancel / delete
 
+2026-12-05 owned recheck App Server loss, scoped LIVE_VERIFIED: the user-run
+probe passed all 11 checks, including an active recheck before shutdown,
+disconnect, durable unknown checkpoint, and replay blocking after resume.
+See VERIFICATION.md for exact hashes. Remote termination and orphan cleanup
+remain open.
+
 Unknown-check resume increment: the experimental tool-check CLI now delegates
 terminal work identity/status proof to native resume even when cached checks
 are missing/unknown. `/check` may retire unknown outcomes only as UNVERIFIED

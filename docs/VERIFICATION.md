@@ -6539,3 +6539,20 @@ The 15 offline transport tests and three server-loss verifier tests passed.
 These cover synthetic disconnect handling and local cleanup. The live
 `--terminate-recheck-server` report is still needed to observe unknown-state
 persistence and replay blocking during an actual recheck.
+
+## P12 live owned recheck App Server loss — 2026-12-05
+
+The user ran the documented `--terminate-recheck-server` probe. All 11
+server-loss checks passed and the probe reached `finished`. The initial work
+turn completed with one matched command start and completion. After durable
+resume, the probe observed the bound recheck active before shutting down its
+private App Server. It observed the disconnect, retained an unknown checkpoint,
+verified that resume blocked replay, and confirmed the final checkpoint and
+unchanged sentinel.
+
+Runtime SHA-256 `373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`.
+Verifier SHA-256 `b30b609a80d0f27819fbf64c410a81fe5621db32350d729ef23e7250493df08f`.
+The reported model is unknown and the run did not include a CLI version.
+Scratch and native threads were retained. This is scoped LIVE_VERIFIED for
+local unknown-state preservation and replay blocking. Remote turn termination
+and orphan cleanup remain unverified.
