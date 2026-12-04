@@ -125,3 +125,19 @@ path ที่มีภาษาไทย/ช่องว่าง และร�
 ไฟล์ที่ติดตั้งตรงกับต้นฉบับทุกไบต์ เปิด help, plan preview และ session listing
 ได้โดยไม่สร้าง state และ doctor แสดงวิธีแก้เมื่อไม่มี Codex ใน PATH
 รอบนี้เพิ่มหลักฐานสำหรับ Python อีกเวอร์ชันบน WSL2 เดิม
+
+สำหรับหลักฐาน P15 บน Linux/WSL2 อีกเครื่องหรือ VM ให้ checkout commit ที่จะ
+ตรวจ แล้วรันจาก root ของ repo:
+
+```bash
+git rev-parse HEAD
+sha256sum modelmate.py
+python3 --version
+uname -sr
+python3 -m unittest discover -s tests -p test_standalone.py -v
+```
+
+ส่งผลคำสั่งและระบุว่าเป็นเครื่องหรือ VM แยกจากเครื่องพัฒนาเดิม ชุดตรวจติดตั้ง
+runtime ลงในโฟลเดอร์ชั่วคราวที่มีช่องว่าง แล้วตรวจ help, preview, alias และ
+ข้อความแจ้งวิธีแก้เมื่อไม่พบ Codex โดยไม่ใช้โควตา ชุดนี้เก็บหลักฐานการติดตั้ง
+offline บนสภาพแวดล้อมนั้น ส่วนการเชื่อมบัญชีใช้ผลตรวจ live แยกกัน
