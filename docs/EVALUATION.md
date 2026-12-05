@@ -144,6 +144,32 @@ same rubric and approval decisions for both arms. These public calibration
 fixtures and developer-reference checks are not held-out/live quality evidence;
 paired results, quota attribution and savings remain unmeasured.
 
+### Measured A2 planning pair
+
+The user ran baseline then routed on runtime SHA-256
+`373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`.
+Both turns completed in one attempt. The user exited at CHECKING and the
+answers were reviewed against the two frozen criteria outside the workflow.
+
+| Arm | Requested model | Facts and recommendation | Plan and trade-offs | Reported tokens | Turn seconds |
+| --- | --- | --- | --- | ---: | ---: |
+| Baseline | gpt-6.2-astra/low | Pass | Pass | 13,786 | 15.954 |
+| Routed | gpt-6.2-sol/low | Pass | Pass, with rollback wording caveat | 13,768 | 11.179 |
+
+Both correctly calculated 6, 6 and 3.4 hours, rejected manual on weekly
+maintenance and hosted on privacy, and chose the local script. Both named
+an owner, ordered steps, future acceptance checks and rollback triggers.
+The baseline explicitly says suspension before acceptance can miss the
+deadline. The routed answer also triggers suspension if day 5 acceptance
+fails, but its later description of suspension as within the constraints
+should explicitly distinguish preserving privacy from meeting the deadline.
+Both condition manual fallback on relaxing the weekly cap.
+
+Routed took 4.775 seconds less and reported 18 fewer tokens in this pair.
+Actual models were unreported. Cache counts differed and account-level quota
+window changes cannot be attributed to either arm. This public calibration
+pair leaves real-task and held-out evaluation open.
+
 ## C8 clarification pilot
 
 `python3 examples/routing-pilot.py prepare --case ambiguous` prepares two
