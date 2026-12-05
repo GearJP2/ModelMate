@@ -1507,6 +1507,15 @@ evidence remain pending.
 
 ### P15 — Installation และ user guide
 
+2026-12-06 scope decision: the user chose to skip the second-environment
+installation run for now. On their existing Debian WSL2 PC, all four standalone
+tests passed under Python 3.12.0 at revision
+`930bff8055c30bdf944bcba274da69449f2d5dcf`, runtime SHA-256
+`373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`.
+This verifies the offline installation checks on that setup. Ubuntu and
+independent-environment compatibility remain unverified. Continue with P16
+and the applicable release gates without waiting for a VM.
+
 ไฟล์: README.md, docs/INSTALL.md, modelmate.py CLI help
 ระบุ Python/Codex versions ที่ทดสอบจริง, chmod, alias sr ที่ใช้ path ถูกต้อง,
 วิธี login ด้วย ChatGPT, diagnostics, อัปเดต, ถอนติดตั้ง และข้อมูลที่เหลือหลังถอน
