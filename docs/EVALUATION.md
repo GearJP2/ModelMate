@@ -930,3 +930,30 @@ pilot/runtime/Codex versions, delivery and corrections, observed tool use and
 available usage measurements for both arms. These public calibration fixtures
 require a separate held-out evaluation and independent review before broader
 quality or savings claims. Only offline fixture/scorer checks have run for C7.
+
+## ModelMate README first-run guide pair
+
+The user ran both arms on the public README task prepared from revision
+`e91cb7e`. Both received the same installation and offline workflow excerpt
+and five review criteria. An initial baseline startup timed out with zero
+attempts. The first routed launch was cancelled at START with zero attempts.
+The completed pair ran routed first and baseline second, one turn each.
+Runtime SHA-256: `373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`.
+
+| Arm | Requested model | Criteria passed | Turn seconds | Reported tokens |
+| --- | --- | ---: | ---: | ---: |
+| Baseline | gpt-6.2-astra/low | 4/5 | 12.480 | 13,776 |
+| Routed | gpt-6.2-sol/low | 4/5 | 11.429 | 13,845 |
+
+Both guides installed one executable, opened help, previewed the checkout's
+example plan from a disposable path containing spaces, and avoided edits to
+shell startup files. Both described how to recognize preview success and
+identified /next after START as the first workflow model turn. Both missed
+the combined live-usage criterion because they named --live instead of
+--execute-workflow. Neither candidate was adopted into the README.
+
+The verdicts were assigned outside the workflow. Actual model identity and
+quota deltas were unavailable. The routed turn took 1.051 seconds less and
+reported 69 more tokens. Cache counters differed. This is one public real-task
+pair with a shared correctness failure, so broader quality and savings remain
+unverified.
