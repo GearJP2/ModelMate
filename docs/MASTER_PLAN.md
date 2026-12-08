@@ -1529,6 +1529,14 @@ and the applicable release gates without waiting for a VM.
 
 ### P16 — Release candidate และ evaluation
 
+P16 evidence update: the A2 planning pair and the public ModelMate README pair
+are recorded in EVALUATION.md. Both README arms passed four of five criteria
+and gave the wrong flag for live workflow entry. The corrected guide at
+`edec19e` passed install, help and offline preview from a path with spaces,
+using a temporary install destination. The authored correction does not change
+the pair scores. Separate held-out tasks and attributable usage evidence remain
+open. Do not repeat these pairs to treat them as held-out samples.
+
 2026-11-26 capability revalidation, IN_PROGRESS: the requirement/release checklist
 was checked at `e28be63` (780 offline tests). Codex is still 0.172.0; Docker WSL
 integration is unavailable, so no independent clean environment was tested.
