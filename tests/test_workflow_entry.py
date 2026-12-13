@@ -444,6 +444,32 @@ class WorkflowEntryTests(unittest.TestCase):
         shell.line('/check')
         self.assertEqual(output.getvalue().count('สถานะ: CHECKING'), 1)
 
+    def test_early_check_keeps_completed_attempt_open_for_source_verdicts(self):
+        plan = copy.deepcopy(self.plan)
+        plan['steps'][0]['checks'] = [
+            {'kind': 'source', 'criterion': 'Check claim A'},
+            {'kind': 'source', 'criterion': 'Check claim B'},
+        ]
+        c = WorkflowController(json.dumps(plan), CATALOG, POLICY)
+        host = WorkflowHost(c, lambda: dict(quota=QUOTA, checked_at=time.monotonic(),
+                                           catalog=CATALOG, role_policy=POLICY),
+                            lambda _: dict(thread_id='thread', turn_id='turn'), lambda _: None)
+        output = io.StringIO()
+        shell = ChatShell(output, workflow=c, workflow_action=host)
+        shell.line('/next')
+        host.observe_native({'method': 'turn/completed', 'params': {'threadId': 'thread',
+            'turn': {'id': 'turn', 'status': 'completed'}}})
+        for number, pending in ((1, '1, 2'), (2, '2')):
+            before = c.export_checkpoint()
+            shell.line('/check')
+            self.assertEqual(c.export_checkpoint(), before)
+            self.assertIn('before /check for checks ' + pending + '.', output.getvalue())
+            shell.line(f'/verify-source {number} pass https://example.org/report "Checked claim"')
+        shell.line('/check')
+        shell.line('/finish 1=1.1,1.2')
+        self.assertEqual(c.state, 'DONE')
+        self.assertEqual(c.snapshot()['steps'][0]['attempts'], 1)
+
     def test_ui_cannot_supply_manual_results_for_tool_checks(self):
         c=WorkflowController(json.dumps(PLAN),CATALOG,POLICY)
         shell=ChatShell(io.StringIO(),workflow=c)

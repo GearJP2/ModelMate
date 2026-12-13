@@ -584,6 +584,18 @@ unknown tool และ malformed approval หยุด, stronger managed policy 
 
 ### P10 — Workflow และ correction budget
 
+2026-12-04 source-check workflow correction (P10, MOCK_VERIFIED): /check now
+lists missing source verdicts and keeps the completed attempt open for
+/verify-source. The CLI regression checks zero and partial evidence, then
+records both verdicts and finishes the original attempt. Explicit unknown
+verdicts still follow the existing UNVERIFIED path. The user-run diagnostic
+reached CHECKING after resume with no additional model turn, but an early
+/check retired the attempt in that version. The successful live source-verdict
+path remains to be verified. Offline validation passed 971 tests.
+User-run follow-up on 2026-12-04 is scoped LIVE_VERIFIED: early /check kept
+CHECKING, both /verify-source verdicts were accepted, and /finish reached DONE
+in one attempt with zero rechecks. See VERIFICATION.md for scope and version.
+
 Auto stop/late-completion correction (2026-11-26): shared workflow cancel now
 revokes the process-local automatic advancement opt-in before requesting native
 stop. Exit/EOF/KeyboardInterrupt share that path. Valid negative model/tool/pause
@@ -686,6 +698,12 @@ corrupt JSON ไม่ถูกทับ, unsupported future version ไม่�
 ไม่รวม: migration framework; เพิ่ม migration เมื่อมี version ถัดไปจริง
 
 ### P12 — Resume / cancel / delete
+
+2026-12-05 owned recheck App Server loss, scoped LIVE_VERIFIED: the user-run
+probe passed all 11 checks, including an active recheck before shutdown,
+disconnect, durable unknown checkpoint, and replay blocking after resume.
+See VERIFICATION.md for exact hashes. Remote termination and orphan cleanup
+remain open.
 
 Unknown-check resume increment: the experimental tool-check CLI now delegates
 terminal work identity/status proof to native resume even when cached checks
@@ -1489,6 +1507,15 @@ evidence remain pending.
 
 ### P15 — Installation และ user guide
 
+2026-12-06 scope decision: the user chose to skip the second-environment
+installation run for now. On their existing Debian WSL2 PC, all four standalone
+tests passed under Python 3.12.0 at revision
+`930bff8055c30bdf944bcba274da69449f2d5dcf`, runtime SHA-256
+`373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`.
+This verifies the offline installation checks on that setup. Ubuntu and
+independent-environment compatibility remain unverified. Continue with P16
+and the applicable release gates without waiting for a VM.
+
 ไฟล์: README.md, docs/INSTALL.md, modelmate.py CLI help
 ระบุ Python/Codex versions ที่ทดสอบจริง, chmod, alias sr ที่ใช้ path ถูกต้อง,
 วิธี login ด้วย ChatGPT, diagnostics, อัปเดต, ถอนติดตั้ง และข้อมูลที่เหลือหลังถอน
@@ -1501,6 +1528,14 @@ evidence remain pending.
 ไม่รวม: package registry publish, auto updater หรือติดตั้ง dependencies เงียบ ๆ
 
 ### P16 — Release candidate และ evaluation
+
+P16 evidence update: the A2 planning pair and the public ModelMate README pair
+are recorded in EVALUATION.md. Both README arms passed four of five criteria
+and gave the wrong flag for live workflow entry. The corrected guide at
+`edec19e` passed install, help and offline preview from a path with spaces,
+using a temporary install destination. The authored correction does not change
+the pair scores. Separate held-out tasks and attributable usage evidence remain
+open. Do not repeat these pairs to treat them as held-out samples.
 
 2026-11-26 capability revalidation, IN_PROGRESS: the requirement/release checklist
 was checked at `e28be63` (780 offline tests). Codex is still 0.172.0; Docker WSL

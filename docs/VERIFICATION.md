@@ -6515,3 +6515,44 @@ tool exclusion, arbitrary briefing accuracy, a quality comparison, cleanup or
 all G3 boundaries. Source verdicts are explicit human evidence, never automated
 fact checking. No model was called while preparing it; only the public FAQ was
 browsed. Offline validation checked the plan schema and real CLI preview.
+
+## Live source-verdict workflow — 2026-12-04
+
+The user ran `examples/source-checks.json` on the feature branch containing
+`e681d6a` (repository runtime SHA-256
+`373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`).
+One work attempt produced the expected classifications and cited the official
+Python FAQ. An early /check listed missing source checks 1 and 2 and kept the
+attempt in CHECKING. The user recorded two pass verdicts via /verify-source.
+A second /check accepted the step, and /finish mapped both source findings to
+the task criterion. The final status reported DONE, 1/1 steps, 1 attempt and
+0 rechecks. This is scoped LIVE_VERIFIED for the explicit source-verdict and
+completion flow. The broader source-quality evaluation and G3 remain open.
+
+## P12 server-loss preflight at 99c0a50
+
+With Codex CLI 0.173.0, the installed private App Server published its Unix
+socket, accepted a local connection from ModelMate, and exited when its owned
+context closed. The socket directory was removed. No RPC or inference was sent.
+
+The 15 offline transport tests and three server-loss verifier tests passed.
+These cover synthetic disconnect handling and local cleanup. The live
+`--terminate-recheck-server` report is still needed to observe unknown-state
+persistence and replay blocking during an actual recheck.
+
+## P12 live owned recheck App Server loss — 2026-12-05
+
+The user ran the documented `--terminate-recheck-server` probe. All 11
+server-loss checks passed and the probe reached `finished`. The initial work
+turn completed with one matched command start and completion. After durable
+resume, the probe observed the bound recheck active before shutting down its
+private App Server. It observed the disconnect, retained an unknown checkpoint,
+verified that resume blocked replay, and confirmed the final checkpoint and
+unchanged sentinel.
+
+Runtime SHA-256 `373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`.
+Verifier SHA-256 `b30b609a80d0f27819fbf64c410a81fe5621db32350d729ef23e7250493df08f`.
+The reported model is unknown and the run did not include a CLI version.
+Scratch and native threads were retained. This is scoped LIVE_VERIFIED for
+local unknown-state preservation and replay blocking. Remote turn termination
+and orphan cleanup remain unverified.

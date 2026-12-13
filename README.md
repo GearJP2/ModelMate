@@ -98,36 +98,37 @@ python3 modelmate.py --live --model gpt-6.1-sol --effort low "อธิบาย
 
 ### ติดตั้งเป็นคำสั่ง `sr`
 
-```bash
-install -Dm755 modelmate.py "$HOME/.local/bin/sr"
-```
-
-เมื่อ `~/.local/bin` อยู่ใน `PATH` แล้ว:
+เปิดเทอร์มินัล Debian ใน WSL2 แล้วเข้าโฟลเดอร์ checkout ของ ModelMate
+ที่มีไฟล์ `modelmate.py` ถ้าพาธมีช่องว่าง ให้ครอบพาธในคำสั่ง `cd`
+ด้วยเครื่องหมายคำพูด จากโฟลเดอร์นั้นให้รัน:
 
 ```bash
+checkout="$PWD"
+install -Dm755 "$checkout/modelmate.py" "$HOME/.local/bin/sr"
+export PATH="$HOME/.local/bin:$PATH"
 sr --help
-sr --live --model gpt-6.1-sol --effort low
 ```
 
-ดูวิธีตั้ง PATH / alias, อัปเดต และถอนติดตั้งใน [Installation guide](docs/INSTALL.md)
-Runtime ติดตั้งเป็นไฟล์เดียว; ตัวอย่างและ verifier ใช้จาก checkout แยกต่างหาก
+การติดตั้งคัดลอก runtime เพียงไฟล์เดียว ส่วนไฟล์ตัวอย่างและ verifier ยังอยู่ใน
+checkout เดิม คำสั่ง `export` มีผลเฉพาะเทอร์มินัลนี้ ดูวิธีตั้ง PATH ถาวร อัปเดต
+และถอนติดตั้งใน [คู่มือติดตั้ง](docs/INSTALL.md)
 
 <a id="workflow-example"></a>
-## Workflow example
+## ทดลองดู Workflow แบบออฟไลน์
 
-ทดลองดูแผนแบบออฟไลน์ก่อน โดยยังไม่เปิด backend หรือใช้โควตา:
+ใช้เทอร์มินัลเดิมเพื่ออ่านแผนตัวอย่างจาก checkout:
 
 ```bash
-python3 modelmate.py \
-  --workflow examples/explain-lists.json \
+sr --workflow "$checkout/examples/explain-lists.json" \
   --role-model standard=gpt-6.1-sol
 ```
 
-เพิ่ม `--execute-workflow` เพื่อเริ่มใช้งานจริง:
+เมื่อเห็นขั้นตอนของแผนและข้อความ `Preview เท่านั้น` แสดงว่าพรีวิวสำเร็จ
+ขั้นนี้ไม่เปิด backend และไม่ใช้โควตา หากต้องการเริ่ม workflow จริง ให้เพิ่ม
+`--execute-workflow`:
 
 ```bash
-python3 modelmate.py \
-  --workflow examples/explain-lists.json \
+sr --workflow "$checkout/examples/explain-lists.json" \
   --role-model standard=gpt-6.1-sol \
   --execute-workflow
 ```

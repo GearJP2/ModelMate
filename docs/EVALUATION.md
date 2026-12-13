@@ -35,6 +35,27 @@ claiming equivalent quality. Report any observed consumption difference with
 its denominator, paired sample count and scope. The table defines planned
 cases. The C1 pilot result is recorded below. Quota savings remain unmeasured.
 
+## Real-task intake for P16
+
+Use the following record for each authorized real task before either arm runs.
+Keep private inputs and held-out rubrics outside the repository. Initially,
+share only the task category and whether approved material is available.
+
+| Field | Record before running |
+| --- | --- |
+| Scope | Case ID, task category, allowed inputs and actions, and authorization to send the selected inputs to Codex |
+| Frozen inputs | Starting revision or snapshot hash, exact task and clarifications, and equivalent clean copies for both arms |
+| Acceptance | Critical checks, scoring rubric, expected evidence and an independent reviewer |
+| Split | Calibration or held-out, assigned before tuning. Keep related variants in the same split |
+| Comparison | Manual baseline selection, routing bindings, common permissions and correction budget, and pair order |
+
+Use calibration cases to adjust routing. Freeze the resulting policy and
+score held-out cases against the predeclared rubric without using them to
+adjust that policy. If a held-out case informs tuning, record that change and
+reserve a fresh held-out case for the next evaluation. Record both outcomes
+even when a run pauses or fails. Use the paired-run rules above for usage and
+quality claims. Public pilots remain calibration material.
+
 ## A3 installation documentation pilot
 
 `python3 examples/routing-pilot.py prepare --case install` creates matching
@@ -122,6 +143,32 @@ rubric items as such, along with corrections and user-approved changes. Use the
 same rubric and approval decisions for both arms. These public calibration
 fixtures and developer-reference checks are not held-out/live quality evidence;
 paired results, quota attribution and savings remain unmeasured.
+
+### Measured A2 planning pair
+
+The user ran baseline then routed on runtime SHA-256
+`373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`.
+Both turns completed in one attempt. The user exited at CHECKING and the
+answers were reviewed against the two frozen criteria outside the workflow.
+
+| Arm | Requested model | Facts and recommendation | Plan and trade-offs | Reported tokens | Turn seconds |
+| --- | --- | --- | --- | ---: | ---: |
+| Baseline | gpt-6.2-astra/low | Pass | Pass | 13,786 | 15.954 |
+| Routed | gpt-6.2-sol/low | Pass | Pass, with rollback wording caveat | 13,768 | 11.179 |
+
+Both correctly calculated 6, 6 and 3.4 hours, rejected manual on weekly
+maintenance and hosted on privacy, and chose the local script. Both named
+an owner, ordered steps, future acceptance checks and rollback triggers.
+The baseline explicitly says suspension before acceptance can miss the
+deadline. The routed answer also triggers suspension if day 5 acceptance
+fails, but its later description of suspension as within the constraints
+should explicitly distinguish preserving privacy from meeting the deadline.
+Both condition manual fallback on relaxing the weekly cap.
+
+Routed took 4.775 seconds less and reported 18 fewer tokens in this pair.
+Actual models were unreported. Cache counts differed and account-level quota
+window changes cannot be attributed to either arm. This public calibration
+pair leaves real-task and held-out evaluation open.
 
 ## C8 clarification pilot
 
@@ -883,3 +930,30 @@ pilot/runtime/Codex versions, delivery and corrections, observed tool use and
 available usage measurements for both arms. These public calibration fixtures
 require a separate held-out evaluation and independent review before broader
 quality or savings claims. Only offline fixture/scorer checks have run for C7.
+
+## ModelMate README first-run guide pair
+
+The user ran both arms on the public README task prepared from revision
+`e91cb7e`. Both received the same installation and offline workflow excerpt
+and five review criteria. An initial baseline startup timed out with zero
+attempts. The first routed launch was cancelled at START with zero attempts.
+The completed pair ran routed first and baseline second, one turn each.
+Runtime SHA-256: `373886cd82edb723af829f2805e3509c4e8ae067935cb1769311a2edb634ed0e`.
+
+| Arm | Requested model | Criteria passed | Turn seconds | Reported tokens |
+| --- | --- | ---: | ---: | ---: |
+| Baseline | gpt-6.2-astra/low | 4/5 | 12.480 | 13,776 |
+| Routed | gpt-6.2-sol/low | 4/5 | 11.429 | 13,845 |
+
+Both guides installed one executable, opened help, previewed the checkout's
+example plan from a disposable path containing spaces, and avoided edits to
+shell startup files. Both described how to recognize preview success and
+identified /next after START as the first workflow model turn. Both missed
+the combined live-usage criterion because they named --live instead of
+--execute-workflow. Neither candidate was adopted into the README.
+
+The verdicts were assigned outside the workflow. Actual model identity and
+quota deltas were unavailable. The routed turn took 1.051 seconds less and
+reported 69 more tokens. Cache counters differed. This is one public real-task
+pair with a shared correctness failure, so broader quality and savings remain
+unverified.
